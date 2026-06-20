@@ -23,7 +23,8 @@ export default function Home() {
         localStorage.setItem(`token_${data.id}`, data.edit_token);
         router.replace(`/trip/${data.id}`);
       });
-  }, [router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div style={{

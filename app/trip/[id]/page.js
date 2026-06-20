@@ -42,11 +42,16 @@ export default function TripPage() {
 
   useEffect(() => {
     if (!id) return;
+    const tokenParam = searchParams.get('token');
     supabase.from('projects').select('*').eq('id', id).single()
       .then(({ data, error }) => {
-        if (error || !data) { router.push('/'); return; }
+        if (error || !data) {
+          // 루프 방지: 홈으로 리다이렉트 하지 않고 localStorage 정리 후 에러 표시
+          localStorage.removeItem('trip_id');
+          setLoading(false);
+          return;
+        }
         setProject(data);
-        const tokenParam = searchParams.get('token');
         const tokenLocal = localStorage.getItem(`token_${id}`);
         if (tokenParam === data.edit_token || tokenLocal === data.edit_token) {
           setCanEdit(true);
@@ -54,7 +59,8 @@ export default function TripPage() {
             localStorage.setItem(`token_${id}`, data.edit_token);
         }
       });
-  }, [id, searchParams, router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]); // searchParams/router 제외 — 변경 시 재실행하면 루프 발생
 
   const loadAll = useCallback(async () => {
     if (!id) return;
@@ -101,16 +107,6 @@ export default function TripPage() {
     (!filterPurchase || it.purchase_type === filterPurchase)
   );
 
-  // 카테고리별 그룹핑 (categories 순서 = sort_order)
-  const groupedItems = [
-    ...categories.map(cat => ({
-      cat,
-      items: filteredItems.filter(it => it.category_id === cat.id),
-    })).filter(g => g.items.length > 0),
-    ...(filteredItems.filter(it => !it.category_id).length > 0
-      ? [{ cat: null, items: filteredItems.filter(it => !it.category_id) }]
-      : []),
-  ];
 
   const total = items.length;
   const done = items.filter(i => i.is_done).length;
@@ -259,56 +255,8 @@ export default function TripPage() {
               </select>
             </div>
 
-            {/* 모바일 카드 리스트 */}
-            <div className="item-cards">
-              {filteredItems.length === 0 && (
-                <div className="emp"><div className="ei">📋</div><p>항목이 없어요</p></div>
-              )}
-              {groupedItems.map(({ cat, items: gItems }) => (
-                <div key={cat?.id || '__none'}>
-                  <div className="cat-header">{cat ? cat.name : '미지정'}</div>
-                  {gItems.map(it => {
-                    const person = personById(it.person_id);
-                    const ptColor = PURCHASE_COLORS[it.purchase_type] || '#94a3b8';
-                    return (
-                      <div key={it.id} className={`item-card${it.is_done ? ' done' : ''}`}
-                        style={{ borderLeftColor: ptColor }}>
-                        <input type="checkbox" className="item-card-cb"
-                          checked={!!it.is_done} onChange={() => toggleDone(it.id, it.is_done)}
-                          disabled={!canEdit} />
-                        <div className="item-card-body">
-                          <input className="item-name" value={it.name} disabled={!canEdit}
-                            onChange={e => debounceUpdate(it.id, 'name', e.target.value)} />
-                          <div className="item-tags">
-                            <select className="item-tag-sel" value={it.person_id || ''} disabled={!canEdit}
-                              onChange={e => debounceUpdate(it.id, 'person_id', e.target.value || null)}
-                              style={person ? { background: person.color + '22', color: person.color, borderColor: person.color + '55' } : {}}>
-                              <option value="">담당자</option>
-                              {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                            </select>
-                            <select className="item-tag-sel" value={it.purchase_type || 'mart'} disabled={!canEdit}
-                              onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
-                              {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
-                            </select>
-                            {categories.length > 0 && (
-                              <select className="item-tag-sel" value={it.category_id || ''} disabled={!canEdit}
-                                onChange={e => debounceUpdate(it.id, 'category_id', e.target.value || null)}>
-                                <option value="">카테고리</option>
-                                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                              </select>
-                            )}
-                            <input className="item-qty-in" value={it.quantity || ''} disabled={!canEdit}
-                              onChange={e => debounceUpdate(it.id, 'quantity', e.target.value)}
-                              placeholder="수량" />
-                          </div>
-                        </div>
-                        {canEdit && <button className="item-del" onClick={() => deleteItem(it.id)}>✕</button>}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            {/* 모바일 카드 리스트 (현재 숨김 — 테이블만 사용) */}
+            <div className="item-cards" />
 
             {/* 데스크톱 테이블 */}
             <div className="tw">
@@ -328,48 +276,41 @@ export default function TripPage() {
                   {filteredItems.length === 0 && (
                     <tr><td colSpan={canEdit ? 7 : 6} className="emp"><div className="ei">📋</div><p>항목이 없어요</p></td></tr>
                   )}
-                  {groupedItems.map(({ cat, items: gItems }) => (
-                    <>
-                      <tr key={`cat-${cat?.id || 'none'}`} className="cat-row">
-                        <td colSpan={canEdit ? 7 : 6}>{cat ? cat.name : '미지정'}</td>
+                  {filteredItems.map(it => {
+                    const person = personById(it.person_id);
+                    return (
+                      <tr key={it.id} className={it.is_done ? 'dn' : ''}
+                        style={{ borderLeftColor: PURCHASE_COLORS[it.purchase_type] || 'transparent' }}>
+                        <td><input type="checkbox" checked={!!it.is_done} onChange={() => toggleDone(it.id, it.is_done)} disabled={!canEdit} /></td>
+                        <td><input className="ni" value={it.name} title={it.name} disabled={!canEdit}
+                          onChange={e => debounceUpdate(it.id, 'name', e.target.value)} /></td>
+                        <td><input className="nu" value={it.quantity || ''} disabled={!canEdit}
+                          onChange={e => debounceUpdate(it.id, 'quantity', e.target.value)} placeholder="수량" /></td>
+                        <td>
+                          <select className="ns" value={it.person_id || ''} disabled={!canEdit}
+                            onChange={e => debounceUpdate(it.id, 'person_id', e.target.value || null)}
+                            style={person ? { background: person.color + '22', color: person.color, fontWeight: 700 } : {}}>
+                            <option value="">-</option>
+                            {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                          </select>
+                        </td>
+                        <td>
+                          <select className="ns" value={it.purchase_type || 'mart'} disabled={!canEdit}
+                            onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
+                            {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
+                          </select>
+                        </td>
+                        <td>
+                          <select className="ns" value={it.category_id || ''} disabled={!canEdit}
+                            onChange={e => debounceUpdate(it.id, 'category_id', e.target.value || null)}>
+                            <option value="">-</option>
+                            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                          </select>
+                        </td>
+                        {canEdit && <td><button className="delbtn" onClick={() => deleteItem(it.id)}>✕</button></td>}
                       </tr>
-                      {gItems.map(it => {
-                        const person = personById(it.person_id);
-                        return (
-                          <tr key={it.id} className={it.is_done ? 'dn' : ''}
-                            style={{ borderLeftColor: PURCHASE_COLORS[it.purchase_type] || 'transparent' }}>
-                            <td><input type="checkbox" checked={!!it.is_done} onChange={() => toggleDone(it.id, it.is_done)} disabled={!canEdit} /></td>
-                            <td><input className="ni" value={it.name} title={it.name} disabled={!canEdit}
-                              onChange={e => debounceUpdate(it.id, 'name', e.target.value)} /></td>
-                            <td><input className="nu" value={it.quantity || ''} disabled={!canEdit}
-                              onChange={e => debounceUpdate(it.id, 'quantity', e.target.value)} placeholder="수량" /></td>
-                            <td>
-                              <select className="ns" value={it.person_id || ''} disabled={!canEdit}
-                                onChange={e => debounceUpdate(it.id, 'person_id', e.target.value || null)}
-                                style={person ? { background: person.color + '22', color: person.color, fontWeight: 700 } : {}}>
-                                <option value="">-</option>
-                                {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                              </select>
-                            </td>
-                            <td>
-                              <select className="ns" value={it.purchase_type || 'mart'} disabled={!canEdit}
-                                onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
-                                {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
-                              </select>
-                            </td>
-                            <td>
-                              <select className="ns" value={it.category_id || ''} disabled={!canEdit}
-                                onChange={e => debounceUpdate(it.id, 'category_id', e.target.value || null)}>
-                                <option value="">-</option>
-                                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                              </select>
-                            </td>
-                            {canEdit && <td><button className="delbtn" onClick={() => deleteItem(it.id)}>✕</button></td>}
-                          </tr>
-                        );
-                      })}
-                    </>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
