@@ -145,6 +145,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .panel{display:none}.panel.on{display:block}
 
 /* ─────────────── SUMMARY CARDS ─────────────── */
+.sum-toggle{width:100%;background:none;border:none;border-bottom:1px solid var(--bd);padding:9px 14px;text-align:left;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;display:flex;align-items:center;gap:6px}
+.sum-toggle:active{background:var(--bd2)}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px}
 .card{background:var(--white);border-radius:var(--r);padding:14px 6px;text-align:center;box-shadow:var(--sh);border:1px solid var(--bd)}
 .card .v{font-size:20px;font-weight:800;color:var(--blue)}
@@ -186,9 +188,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 
 /* ─────────────── TABLE ─────────────── */
 .item-cards{display:none}
-.tw{padding:0 14px 20px;overflow-x:auto}
+.tw{padding:0 14px 20px;overflow-x:clip}
 table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--bd);table-layout:fixed}
 .col-check{width:26px}.col-name{width:100px}.col-qty{width:40px}.col-person{width:58px}.col-purchase{width:66px}.col-cat{width:66px}.col-del{width:26px}
+thead{position:sticky;top:var(--hdr-h,80px);z-index:50}
 thead tr{background:#f8faff}
 thead th{padding:8px 4px;text-align:left;font-size:9px;font-weight:700;color:var(--t3);white-space:nowrap;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--bd)}
 tbody tr{border-bottom:1px solid var(--bd2);border-left:3px solid transparent;transition:background .1s}

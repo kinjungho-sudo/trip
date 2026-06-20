@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
-const PURCHASE_LABELS = { mart: '🛒 마트', coupang: '📦 쿠팡', mealkit: '🍱 밀키트', home: '🏠 개인 준비' };
+const PURCHASE_LABELS = { mart: '🛒 마트', coupang: '📦 쿠팡', mealkit: '🍱 밀키트', home: '🏠 개인' };
 const PURCHASE_COLORS = { mart: '#10b981', coupang: '#3b82f6', mealkit: '#f59e0b', home: '#8b5cf6' };
 const PURCHASE_TYPES = ['mart', 'coupang', 'mealkit', 'home'];
 const PERSON_COLORS = ['#4299e1','#48bb78','#ed8936','#e53e3e','#9f7aea','#38b2ac','#f6ad55','#fc8181'];
@@ -25,8 +25,20 @@ export default function TripPage() {
   const [showShare, setShowShare] = useState(false);
   const [copied, setCopied] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showSummary, setShowSummary] = useState(false);
   const debounceRefs = useRef({});
-  const pendingIds = useRef(new Set()); // 내가 편집 중인 항목 ID 추적
+  const pendingIds = useRef(new Set());
+  const hdrRef = useRef(null);
+
+  useEffect(() => {
+    const update = () => {
+      if (hdrRef.current)
+        document.documentElement.style.setProperty('--hdr-h', hdrRef.current.offsetHeight + 'px');
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [loading]);
 
   useEffect(() => {
     if (!id) return;
@@ -191,16 +203,12 @@ export default function TripPage() {
   return (
     <div>
       {/* ── 헤더 ── */}
-      <div className="hdr">
+      <div className="hdr" ref={hdrRef}>
         {!canEdit && <div className="view-only-banner">👁 보기 전용 — 편집 링크가 있어야 수정할 수 있습니다</div>}
         <div className="hdr-inner">
           <div className="hdr-top">
             <h1>🗺️ TripMate</h1>
             <button className="share-btn" onClick={() => setShowShare(true)}>🔗 공유</button>
-          </div>
-          <div className="hdr-meta">
-            {project.trip_date ? `📅 ${project.trip_date} · ` : ''}
-            총 {total}개 · 완료 {done}개 ({pct}%)
           </div>
           <div className="hdr-prog">
             <div className="hdr-prog-bar" style={{ width: `${pct}%` }} />
@@ -223,12 +231,17 @@ export default function TripPage() {
         {/* ── 전체목록 ── */}
         {tab === 'list' && (
           <div className="panel on">
-            <div className="sum">
-              <div className="card"><div className="v">{total}</div><div className="l">전체</div></div>
-              <div className="card"><div className="v">{done}</div><div className="l">완료</div></div>
-              <div className="card"><div className="v">{total - done}</div><div className="l">미완료</div></div>
-              <div className="card"><div className="v">{pct}%</div><div className="l">진행률</div></div>
-            </div>
+            <button className="sum-toggle" onClick={() => setShowSummary(s => !s)}>
+              {showSummary ? '▲' : '▼'} 진행현황 · {done}/{total} ({pct}%)
+            </button>
+            {showSummary && (
+              <div className="sum">
+                <div className="card"><div className="v">{total}</div><div className="l">전체</div></div>
+                <div className="card"><div className="v">{done}</div><div className="l">완료</div></div>
+                <div className="card"><div className="v">{total - done}</div><div className="l">미완료</div></div>
+                <div className="card"><div className="v">{pct}%</div><div className="l">진행률</div></div>
+              </div>
+            )}
             <div className="ctl">
               <select className="fsel" value={filterPurchase} onChange={e => setFilterPurchase(e.target.value)}>
                 <option value="">전체 구매처</option>
@@ -324,7 +337,7 @@ export default function TripPage() {
                           <tr key={it.id} className={it.is_done ? 'dn' : ''}
                             style={{ borderLeftColor: PURCHASE_COLORS[it.purchase_type] || 'transparent' }}>
                             <td><input type="checkbox" checked={!!it.is_done} onChange={() => toggleDone(it.id, it.is_done)} disabled={!canEdit} /></td>
-                            <td><input className="ni" value={it.name} disabled={!canEdit}
+                            <td><input className="ni" value={it.name} title={it.name} disabled={!canEdit}
                               onChange={e => debounceUpdate(it.id, 'name', e.target.value)} /></td>
                             <td><input className="nu" value={it.quantity || ''} disabled={!canEdit}
                               onChange={e => debounceUpdate(it.id, 'quantity', e.target.value)} placeholder="수량" /></td>
