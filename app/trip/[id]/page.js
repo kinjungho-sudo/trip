@@ -230,7 +230,6 @@ export default function TripPage() {
               <div className="card"><div className="v">{pct}%</div><div className="l">진행률</div></div>
             </div>
             <div className="ctl">
-              {canEdit && <button className="addbtn add-item-btn" onClick={addItem}>+ 항목 추가</button>}
               <select className="fsel" value={filterPurchase} onChange={e => setFilterPurchase(e.target.value)}>
                 <option value="">전체 구매처</option>
                 {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
