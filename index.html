@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏊 가평 풀빌라 플래너</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#f0f4f8;color:#2d3748;font-size:14px}
+.hdr{background:linear-gradient(135deg,#1a365d,#2b6cb0 55%,#4299e1);color:#fff;padding:18px 16px 14px}
+.hdr h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.hdr p{font-size:11px;opacity:.75;margin-top:4px}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #e2e8f0;overflow-x:auto}
+.tab{padding:11px 16px;font-size:12px;font-weight:700;color:#a0aec0;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab:hover{color:#4a5568}.tab.on{color:#2b6cb0;border-bottom-color:#2b6cb0}
+.panel{display:none}.panel.on{display:block}
+ 
+/* SUMMARY */
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
+.card{background:#fff;border-radius:12px;padding:12px 8px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.card .v{font-size:16px;font-weight:800;color:#2b6cb0}.card .l{font-size:10px;color:#a0aec0;margin-top:3px}
+ 
+/* CONTROLS */
+.ctl{padding:0 12px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.addbtn{background:#2b6cb0;color:#fff;border:none;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.addbtn:hover{background:#2c5282}
+.fsel{border:1.5px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:12px;outline:none;font-family:inherit;color:#4a5568;cursor:pointer}
+.fsel:focus{border-color:#63b3ed}
+ 
+/* TABLE */
+.tw{padding:0 12px 20px;overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08);min-width:500px}
+thead tr{background:#f8fafc}
+thead th{padding:10px 8px;text-align:left;font-size:10px;font-weight:700;color:#a0aec0;white-space:nowrap;letter-spacing:.5px;text-transform:uppercase;border-bottom:1.5px solid #edf2f7}
+tbody tr{border-bottom:1px solid #f0f4f8;border-left:4px solid transparent;transition:background .12s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#f8faff}
+tbody tr.dn{opacity:.35}tbody tr.dn .ni{text-decoration:line-through}
+td{padding:4px 6px;vertical-align:middle}
+.ni{border:none;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:#1a202c;padding:5px 6px;width:100%;border-radius:6px;outline:none}
+.ni:focus{background:#ebf8ff;box-shadow:inset 0 0 0 1.5px #63b3ed;color:#2b6cb0}
+.nu{border:none;background:transparent;font-family:inherit;font-size:12px;color:#718096;padding:4px 5px;width:100%;border-radius:6px;outline:none;text-align:center}
+.nu:focus{background:#ebf8ff;box-shadow:inset 0 0 0 1.5px #63b3ed}
+.nn{border:none;background:transparent;font-family:inherit;font-size:13px;color:#2d3748;padding:5px 4px;width:100%;border-radius:6px;outline:none;text-align:center}
+.nn:focus{background:#ebf8ff;box-shadow:inset 0 0 0 1.5px #63b3ed}
+.ns{border:none;background:transparent;font-family:inherit;font-size:11px;padding:4px 3px;border-radius:7px;cursor:pointer;width:100%;color:#2d3748;outline:none}
+.ns:hover{background:#f0f4f8}.ns:focus{background:#ebf8ff;outline:1.5px solid #63b3ed}
+.delbtn{background:none;border:none;color:#e2e8f0;cursor:pointer;font-size:14px;padding:3px 5px;border-radius:6px;transition:all .15s}
+.delbtn:hover{background:#fff5f5;color:#e53e3e}
+ 
+/* ACCORDION */
+.sec{margin:0 12px 12px}
+.ac-card{background:#fff;border-radius:12px;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
+.ac-hd{padding:12px 16px;display:flex;align-items:center;gap:9px;cursor:pointer}
+.ac-hd:hover{background:#f9fafb}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:13px;flex-shrink:0}
+.acn{font-weight:700;font-size:14px;flex:1}
+.ac-cnt{font-size:11px;color:#718096;background:#edf2f7;padding:2px 8px;border-radius:10px}
+.ac-body{display:none}.ac-body.op{display:block}
+.ac-row{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid #f7fafc;font-size:13px}
+.ac-row:hover{background:#f9fafb}
+.ac-name{flex:1;font-weight:500}
+.ac-qty{color:#a0aec0;font-size:12px;white-space:nowrap}
+ 
+/* 장바구니 */
+.cart-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 0}
+.cart-card{background:#fff;border-radius:12px;padding:12px 8px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07);border-top:3px solid transparent}
+.cart-card.c-mart{border-top-color:#22c55e}.cart-card.c-coup{border-top-color:#3b82f6}.cart-card.c-kit{border-top-color:#a855f7}
+.cart-card .v{font-size:18px;font-weight:800;color:#2b6cb0}.cart-card .l{font-size:10px;color:#a0aec0;margin-top:3px}
+.cart-sec{margin:10px 12px 0}
+.cart-hd{display:flex;align-items:center;gap:8px;padding:11px 16px;background:#fff;border-radius:12px 12px 0 0;border-bottom:1px solid #f0f4f8}
+.cart-hd.h-mart{border-left:4px solid #22c55e}.cart-hd.h-coup{border-left:4px solid #3b82f6}.cart-hd.h-kit{border-left:4px solid #a855f7}
+.cart-sec-name{font-size:14px;font-weight:800;flex:1}
+.cart-sec-cnt{font-size:12px;font-weight:700;color:#718096;background:#edf2f7;padding:2px 10px;border-radius:10px}
+.all-btn{border:1.5px solid #e2e8f0;background:#fff;color:#718096;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer}
+.all-btn:hover{background:#f7fafc}
+.all-btn.done-all{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.cart-body{background:#fff;border-radius:0 0 12px 12px;margin-bottom:12px;overflow:hidden}
+.cart-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #f7fafc;cursor:pointer}
+.cart-row:hover{background:#f9fafb}
+.cart-row.done-row .cname{text-decoration:line-through;color:#a0aec0}
+.cart-row.done-row{opacity:.42}
+.cname{flex:1;font-size:13px;font-weight:500}
+.cqty{font-size:12px;color:#a0aec0;white-space:nowrap}
+.per-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.done-badge{background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px}
+ 
+/* PERSONAL */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.pg-item{background:#fff;border-radius:10px;padding:11px 14px;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;align-items:center;gap:10px;cursor:pointer}
+.pg-item:hover{background:#f7faff}
+.pg-item.dn .pg-name{text-decoration:line-through;color:#a0aec0}
+.pg-name{font-size:13px;font-weight:600;flex:1}
+.pg-sub{font-size:11px;color:#a0aec0;margin-top:2px}
+ 
+/* SETTINGS */
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px}
+.pp-card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;align-items:center;gap:10px}
+.pp-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0}
+.pp-del{background:none;border:none;color:#e2e8f0;cursor:pointer;font-size:15px;margin-left:auto;transition:color .1s}
+.pp-del:hover{color:#fc8181}
+.cat-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 12px;border-radius:20px;font-size:12px;font-weight:700;margin:0 4px 6px 0}
+.cat-xbtn{background:none;border:none;cursor:pointer;opacity:.55;font-size:12px;padding:0;line-height:1;color:inherit}
+.divider{border:none;border-top:1.5px solid #edf2f7;margin:16px 0}
+.sec-title{font-weight:700;font-size:14px;color:#2d3748;margin-bottom:10px}
+.inp-s{border:1.5px solid #e2e8f0;border-radius:8px;padding:6px 9px;font-size:12px;outline:none;font-family:inherit;color:#2d3748}
+.inp-s:focus{border-color:#63b3ed}
+.emp{text-align:center;padding:44px 20px;color:#c0ccda}
+.emp .ei{font-size:36px;margin-bottom:8px}
+</style>
+</head>
+<body>
+ 
+<div class="hdr">
+  <h1>🏊 가평 풀빌라 플래너</h1>
+  <p id="hs">준비 중...</p>
+</div>
+ 
+<div class="tabs">
+  <div class="tab on"  onclick="go('list')">📋 전체목록</div>
+  <div class="tab"     onclick="go('cart')">🛒 장바구니</div>
+  <div class="tab"     onclick="go('personal')">🎒 개인지참</div>
+  <div class="tab"     onclick="go('by')">👥 담당자별</div>
+  <div class="tab"     onclick="go('ppl')">⚙️ 설정</div>
+</div>
+ 
+<!-- 전체목록 -->
+<div class="panel on" id="panel-list">
+  <div class="sum" id="sum1"></div>
+  <div class="ctl">
+    <button class="addbtn" onclick="addRow()">＋ 항목 추가</button>
+    <select class="fsel" id="fcat" onchange="rTable()"><option value="">전체 카테고리</option></select>
+    <select class="fsel" id="fper" onchange="rTable()"><option value="">전체 담당자</option></select>
+    <select class="fsel" id="fpt" onchange="rTable()">
+      <option value="">전체 구매유형</option>
+      <option value="마트">🛒 마트</option>
+      <option value="쿠팡">📦 쿠팡</option>
+      <option value="밀키트">🧑‍🍳 밀키트</option>
+      <option value="개인">🎒 개인</option>
+      <option value="미결정">❓ 미결정</option>
+    </select>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th style="width:26px"></th>
+        <th style="min-width:150px">품목명</th>
+        <th style="width:118px">카테고리</th>
+        <th style="width:52px">수량</th>
+        <th style="width:50px">단위</th>
+        <th style="width:100px">구매유형</th>
+        <th style="width:76px">담당자</th>
+        <th style="width:26px"></th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="emp" id="emp" style="display:none"><div class="ei">🛒</div><p>항목을 추가하세요</p></div>
+  </div>
+</div>
+ 
+<!-- 장바구니 -->
+<div class="panel" id="panel-cart">
+  <div class="cart-sum" id="cart-sum"></div>
+  <div id="cart-content" style="padding-bottom:20px"></div>
+</div>
+ 
+<!-- 개인지참 -->
+<div class="panel" id="panel-personal">
+  <div style="padding:10px 12px 8px;font-size:12px;color:#a0aec0">🎒 개인이 챙겨오는 항목 · 클릭 시 체크!</div>
+  <div style="padding:0 12px 16px" id="personal-sec"></div>
+</div>
+ 
+<!-- 담당자별 -->
+<div class="panel" id="panel-by">
+  <div class="sec" id="by-sec"></div>
+</div>
+ 
+<!-- 설정 -->
+<div class="panel" id="panel-ppl">
+  <div style="padding:16px 12px 0">
+    <div class="sec-title">👥 참여자 명단</div>
+    <div class="pp-grid" id="pgrid" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+      <input type="text" class="inp-s" id="nname" placeholder="이름" style="width:110px" onkeydown="if(event.key==='Enter')addPP()">
+      <input type="text" class="inp-s" id="ncolor" placeholder="#색상" style="width:120px">
+      <button class="addbtn" onclick="addPP()">추가</button>
+    </div>
+    <div style="font-size:11px;color:#c0ccda;margin-bottom:4px">색상: #e53e3e #dd6b20 #38a169 #3182ce #805ad5 #d53f8c</div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5568;margin-top:8px">
+      <strong>총 인원</strong>
+      <input type="number" id="nppl" value="10" min="1" max="50"
+        style="width:54px;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 8px;font-size:13px;outline:none;text-align:center">
+      <span style="color:#a0aec0">명</span>
+    </div>
+    <hr class="divider">
+    <div class="sec-title">🏷️ 카테고리 관리</div>
+    <div id="cat-chips" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+      <input type="text" class="inp-s" id="ncat" placeholder="카테고리명" style="width:155px" onkeydown="if(event.key==='Enter')addCat()">
+      <input type="text" class="inp-s" id="ncatbg" placeholder="배경색 (#fef2f2)" style="width:140px">
+      <button class="addbtn" onclick="addCat()">추가</button>
+    </div>
+    <div style="font-size:11px;color:#c0ccda">예시: #fef2f2 #fefce8 #f0fdf4 #eff6ff #fdf4ff</div>
+  </div>
+</div>
+ 
+<script>
+let acc={}, nid=53;
+let ppl=[
+  {id:'p1',name:'은미',color:'#38a169'},
+  {id:'p2',name:'남슈',color:'#e53e3e'},
+];
+let CATS=[
+  {id:'술/안주',   lbl:'🍺 술/안주',   bg:'#feebc8',tx:'#b45309'},
+  {id:'저녁 식사', lbl:'🌙 저녁 식사', bg:'#fed7d7',tx:'#9b2c2c'},
+  {id:'아침 식사', lbl:'🌅 아침 식사', bg:'#fefcbf',tx:'#744210'},
+  {id:'아이용',    lbl:'🧒 아이용',    bg:'#c6f6d5',tx:'#276749'},
+  {id:'기타',      lbl:'📦 기타',      bg:'#e2e8f0',tx:'#4a5568'},
+];
+const PT={
+  '마트':  {lbl:'🛒 마트',   cls:''},
+  '쿠팡':  {lbl:'📦 쿠팡',   cls:''},
+  '밀키트':{lbl:'🧑‍🍳 밀키트',cls:''},
+  '개인':  {lbl:'🎒 개인',   cls:''},
+  '미결정':{lbl:'❓ 미결정', cls:''},
+};
+const CART_PTS=['마트','쿠팡','밀키트'];
+const CART_STYLE={
+  '마트': {hd:'h-mart',card:'c-mart',color:'#22c55e'},
+  '쿠팡': {hd:'h-coup',card:'c-coup',color:'#3b82f6'},
+  '밀키트':{hd:'h-kit', card:'c-kit', color:'#a855f7'},
+};
+ 
+const C=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
+const P=id=>ppl.find(p=>p.id===id);
+const npl=()=>parseInt(document.getElementById('nppl')?.value||10)||10;
+ 
+let items=[
+{id:1, name:'소주 (패트)',cat:'술/안주',qty:6,  unit:'개',   person:'',  pt:'마트',  done:false},
+{id:2, name:'캔맥주',     cat:'술/안주',qty:2,  unit:'박스', person:'',  pt:'마트',  done:false},
+{id:3, name:'핸드릭스진', cat:'술/안주',qty:2,  unit:'병',   person:'',  pt:'마트',  done:false},
+{id:4, name:'헛개수',     cat:'술/안주',qty:6,  unit:'캔',   person:'',  pt:'마트',  done:false},
+{id:5, name:'소화가잘되는우유 (바나나맛)',cat:'아이용',qty:2,unit:'개',person:'',pt:'마트',done:false},
+{id:6, name:'목살',       cat:'저녁 식사',qty:2,unit:'kg',  person:'',  pt:'마트',  done:false},
+{id:7, name:'토마호크',   cat:'저녁 식사',qty:1,unit:'개',  person:'',  pt:'마트',  done:false},
+{id:8, name:'양갈비',     cat:'저녁 식사',qty:2,unit:'rack',person:'',  pt:'마트',  done:false},
+{id:9, name:'소세지',     cat:'저녁 식사',qty:2,unit:'봉',  person:'',  pt:'마트',  done:false},
+{id:10,name:'버섯 새송이',cat:'저녁 식사',qty:2,unit:'팩',  person:'',  pt:'마트',  done:false},
+{id:11,name:'상추',       cat:'저녁 식사',qty:2,unit:'봉',  person:'',  pt:'마트',  done:false},
+{id:12,name:'와사비',     cat:'저녁 식사',qty:1,unit:'개',  person:'',  pt:'마트',  done:false},
+{id:13,name:'홀그레인머스타드',cat:'저녁 식사',qty:1,unit:'개',person:'',pt:'마트',done:false},
+{id:14,name:'라임',       cat:'술/안주',  qty:5,unit:'개',  person:'',  pt:'마트',  done:false},
+{id:15,name:'햇반',       cat:'저녁 식사',qty:12,unit:'개', person:'',  pt:'마트',  done:false},
+{id:16,name:'군만두',     cat:'술/안주',  qty:2,unit:'봉',  person:'',  pt:'마트',  done:false},
+{id:17,name:'참기름',     cat:'저녁 식사',qty:1,unit:'개',  person:'',  pt:'마트',  done:false},
+{id:18,name:'계란',       cat:'아침 식사',qty:1,unit:'판(10구)',person:'',pt:'마트',done:false},
+{id:19,name:'비빔면',     cat:'술/안주',  qty:1,unit:'봉',  person:'',  pt:'마트',  done:false},
+{id:20,name:'싱하',       cat:'술/안주',  qty:24,unit:'캔', person:'',  pt:'쿠팡',  done:false},
+{id:21,name:'육개장 사발면',cat:'아침 식사',qty:2,unit:'박스',person:'', pt:'쿠팡',  done:false},
+{id:22,name:'우삼겹 된장찌개',cat:'저녁 식사',qty:1,unit:'개',person:'p2',pt:'밀키트',done:false},
+{id:23,name:'콘치즈',     cat:'술/안주',  qty:1,unit:'개',  person:'p2',pt:'밀키트',done:false},
+{id:24,name:'남동공단 떡볶이',cat:'술/안주',qty:1,unit:'개',person:'p1',pt:'밀키트',done:false},
+{id:25,name:'김치우동 + 오뎅',cat:'술/안주',qty:1,unit:'개',person:'p2',pt:'밀키트',done:false},
+{id:26,name:'마른안주 (먹태)',cat:'술/안주',qty:1,unit:'개',person:'p2',pt:'밀키트',done:false},
+{id:27,name:'김치',       cat:'저녁 식사',qty:1,unit:'통',  person:'p1',pt:'개인',  done:false},
+{id:28,name:'쌈장',       cat:'저녁 식사',qty:1,unit:'개',  person:'p1',pt:'개인',  done:false},
+{id:29,name:'물티슈',     cat:'기타',     qty:1,unit:'팩',  person:'p1',pt:'개인',  done:false},
+{id:30,name:'키친타올',   cat:'기타',     qty:1,unit:'개',  person:'p1',pt:'개인',  done:false},
+{id:31,name:'전기모기채', cat:'기타',     qty:1,unit:'개',  person:'p1',pt:'개인',  done:false},
+{id:32,name:'팝콘',       cat:'아이용',   qty:2,unit:'봉',  person:'p2',pt:'개인',  done:false},
+{id:33,name:'수박',       cat:'아이용',   qty:1,unit:'통',  person:'p2',pt:'개인',  done:false},
+{id:34,name:'방울토마토', cat:'아이용',   qty:1,unit:'팩',  person:'p2',pt:'개인',  done:false},
+{id:35,name:'파인애플',   cat:'아이용',   qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:36,name:'포도통조림', cat:'아이용',   qty:2,unit:'캔',  person:'p2',pt:'개인',  done:false},
+{id:37,name:'마늘소금',   cat:'저녁 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:38,name:'트러플소금', cat:'저녁 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:39,name:'핑크솔트',   cat:'저녁 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:40,name:'올리브유',   cat:'저녁 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:41,name:'옥수수',     cat:'저녁 식사',qty:3,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:42,name:'식빵',       cat:'아침 식사',qty:1,unit:'봉',  person:'p2',pt:'개인',  done:false},
+{id:43,name:'버터',       cat:'아침 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:44,name:'우유',       cat:'아침 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:45,name:'설탕',       cat:'아침 식사',qty:1,unit:'개',  person:'p2',pt:'개인',  done:false},
+{id:46,name:'라면',       cat:'아침 식사',qty:1,unit:'봉',  person:'p2',pt:'개인',  done:false},
+{id:47,name:'은박지',     cat:'기타',     qty:1,unit:'롤',  person:'p2',pt:'개인',  done:false},
+{id:48,name:'일회용컵 (플라스틱)',cat:'기타',qty:1,unit:'봉',person:'p2',pt:'개인',done:false},
+{id:49,name:'백화수복',   cat:'술/안주',  qty:1,unit:'병',  person:'p2',pt:'개인',  done:false},
+{id:50,name:'마늘',       cat:'저녁 식사',qty:1,unit:'통',  person:'p2',pt:'개인',  done:false},
+{id:51,name:'청양고추',   cat:'저녁 식사',qty:1,unit:'봉',  person:'p2',pt:'개인',  done:false},
+{id:52,name:'항정살',     cat:'저녁 식사',qty:1,unit:'kg',  person:'p2',pt:'개인',  done:false},
+];
+ 
+// ── HELPERS ──
+function rSum(el){
+  const e=document.getElementById(el); if(!e)return;
+  const all=items.length,dn=items.filter(i=>i.done).length;
+  const mart=items.filter(i=>i.pt==='마트').length,per=items.filter(i=>i.pt==='개인').length;
+  e.innerHTML=`
+    <div class="card"><div class="v">${all}개</div><div class="l">전체 항목</div></div>
+    <div class="card"><div class="v">${dn}개</div><div class="l">✅ 완료</div></div>
+    <div class="card"><div class="v">${mart}개</div><div class="l">🛒 마트구매</div></div>
+    <div class="card"><div class="v">${per}개</div><div class="l">🎒 개인지참</div></div>`;
+}
+function catOpts(sel){return CATS.map(c=>`<option value="${c.id}"${sel===c.id?' selected':''}>${c.lbl}</option>`).join('');}
+function ptOpts(sel){return Object.entries(PT).map(([k,v])=>`<option value="${k}"${sel===k?' selected':''}>${v.lbl}</option>`).join('');}
+function perOpts(sel){return`<option value=""${!sel?' selected':''}>미정</option>`+ppl.map(p=>`<option value="${p.id}"${sel===p.id?' selected':''}>${p.name}</option>`).join('');}
+function fillFilters(){
+  const cs=document.getElementById('fcat'),cv=cs.value;
+  cs.innerHTML='<option value="">전체 카테고리</option>'+CATS.map(c=>`<option value="${c.id}"${cv===c.id?' selected':''}>${c.lbl}</option>`).join('');
+  const ps=document.getElementById('fper'),pv=ps.value;
+  ps.innerHTML='<option value="">전체 담당자</option>'+ppl.map(p=>`<option value="${p.id}"${pv===p.id?' selected':''}>${p.name}</option>`).join('');
+}
+function getFiltered(){
+  const cf=document.getElementById('fcat').value,pf=document.getElementById('fper').value,ptf=document.getElementById('fpt').value;
+  let d=[...items];
+  if(cf)d=d.filter(i=>i.cat===cf); if(pf)d=d.filter(i=>i.person===pf); if(ptf)d=d.filter(i=>i.pt===ptf);
+  return d;
+}
+ 
+// ── INLINE EDIT ──
+function sv(id,f,v){
+  const it=items.find(i=>i.id===id); if(!it)return; it[f]=v;
+  if(f==='cat'){const row=document.getElementById('r'+id); if(row)row.style.borderLeftColor=C(v).bg;}
+  rSum('sum1');
+}
+function svn(id,f,v){const it=items.find(i=>i.id===id); if(!it)return; it[f]=parseFloat(v)||0; rSum('sum1');}
+function tgDone(id){
+  const it=items.find(i=>i.id===id); if(!it)return; it.done=!it.done;
+  const row=document.getElementById('r'+id); if(row)row.classList.toggle('dn',it.done); rSum('sum1');
+}
+function addRow(){
+  document.getElementById('fcat').value=''; document.getElementById('fper').value=''; document.getElementById('fpt').value='';
+  const it={id:nid++,name:'새 항목',cat:'기타',qty:1,unit:'개',person:'',pt:'마트',done:false};
+  items.push(it); rTable();
+  setTimeout(()=>{const nr=document.getElementById('r'+it.id); if(nr){const inp=nr.querySelector('.ni'); if(inp){inp.focus();inp.select();} nr.scrollIntoView({behavior:'smooth',block:'center'});}},60);
+}
+function delI(id){
+  if(!confirm('삭제할까요?'))return;
+  items=items.filter(i=>i.id!==id);
+  const row=document.getElementById('r'+id); if(row)row.remove();
+  rSum('sum1'); if(!getFiltered().length)document.getElementById('emp').style.display='block';
+}
+function tgPD(id,panel){
+  const it=items.find(i=>i.id===id); if(!it)return; it.done=!it.done;
+  if(panel==='cart')rCart(); else if(panel==='by')rBy(); else if(panel==='personal')rPersonal();
+  rSum('sum1');
+}
+ 
+// ── ROW HTML ──
+function rowHTML(it){
+  const sn=it.name.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return `
+    <td style="padding:4px 4px 4px 8px"><input type="checkbox" ${it.done?'checked':''} onchange="tgDone(${it.id})" style="cursor:pointer;width:15px;height:15px;accent-color:#3182ce"></td>
+    <td><input type="text" class="ni" value="${sn}" onchange="sv(${it.id},'name',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></td>
+    <td><select class="ns" onchange="sv(${it.id},'cat',this.value)">${catOpts(it.cat)}</select></td>
+    <td><input type="number" class="nn" value="${it.qty}" step="0.5" min="0" onchange="svn(${it.id},'qty',this.value)"></td>
+    <td><input type="text" class="nu" value="${it.unit}" onchange="sv(${it.id},'unit',this.value)"></td>
+    <td><select class="ns" onchange="sv(${it.id},'pt',this.value)">${ptOpts(it.pt)}</select></td>
+    <td><select class="ns" onchange="sv(${it.id},'person',this.value)">${perOpts(it.person||'')}</select></td>
+    <td style="padding:4px 6px 4px 2px"><button class="delbtn" onclick="delI(${it.id})">✕</button></td>`;
+}
+function rTable(){
+  fillFilters(); rSum('sum1');
+  const d=getFiltered(),tb=document.getElementById('tb'),em=document.getElementById('emp');
+  if(!d.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=d.map(it=>`<tr id="r${it.id}" class="${it.done?'dn':''}" style="border-left:4px solid ${C(it.cat).bg}">${rowHTML(it)}</tr>`).join('');
+}
+ 
+// ── 장바구니 ──
+function rCart(){
+  // Summary
+  const sumHtml=CART_PTS.map(pt=>{
+    const pi=items.filter(i=>i.pt===pt);
+    const dn=pi.filter(i=>i.done).length,all=pi.length;
+    const cs=CART_STYLE[pt];
+    return`<div class="cart-card ${cs.card}">
+      <div class="v">${dn}/${all}</div>
+      <div class="l">${PT[pt].lbl}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('cart-sum').innerHTML=sumHtml;
+ 
+  // Sections
+  const sectionsHtml=CART_PTS.map(pt=>{
+    const pi=items.filter(i=>i.pt===pt);
+    if(!pi.length)return'';
+    const dn=pi.filter(i=>i.done).length,all=pi.length,allDone=dn===all;
+    const cs=CART_STYLE[pt];
+    return`<div class="cart-sec">
+      <div class="cart-hd ${cs.hd}">
+        <span class="cart-sec-name">${PT[pt].lbl}</span>
+        ${allDone?`<span class="done-badge">전체 완료 ✓</span>`:`<span class="cart-sec-cnt">${dn} / ${all}</span>`}
+        <button class="all-btn ${allDone?'done-all':''}" onclick="checkAll('${pt}')">${allDone?'전체 해제':'전체 완료'}</button>
+      </div>
+      <div class="cart-body">
+        ${pi.map(it=>{
+          const per=P(it.person);
+          return`<div class="cart-row ${it.done?'done-row':''}" onclick="tgPD(${it.id},'cart')">
+            <input type="checkbox" ${it.done?'checked':''} style="cursor:pointer;width:15px;height:15px;accent-color:#3182ce;pointer-events:none">
+            <span class="cname">${it.name}</span>
+            <span class="cqty">${it.qty}${it.unit?' '+it.unit:''}</span>
+            ${per?`<span class="per-tag" style="background:${per.color}20;color:${per.color}">${per.name}</span>`:''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('cart-content').innerHTML=sectionsHtml||'<div class="emp"><div class="ei">🛒</div><p>장바구니 항목 없음</p></div>';
+}
+function checkAll(pt){
+  const pi=items.filter(i=>i.pt===pt);
+  const allDone=pi.every(i=>i.done);
+  pi.forEach(i=>i.done=!allDone);
+  rCart(); rSum('sum1');
+}
+ 
+// ── 개인지참 ──
+function rPersonal(){
+  const pi=items.filter(i=>i.pt==='개인'),sec=document.getElementById('personal-sec');
+  if(!pi.length){sec.innerHTML='<div class="emp"><div class="ei">🎒</div><p>개인지참 항목 없음</p></div>';return;}
+  const bc={};pi.forEach(it=>{if(!bc[it.person])bc[it.person]=[];bc[it.person].push(it);});
+  sec.innerHTML=Object.entries(bc).map(([pid,its])=>{
+    const per=P(pid)||{name:'미배정',color:'#a0aec0'};
+    return`<div style="margin-bottom:16px">
+      <div style="display:inline-flex;align-items:center;gap:6px;background:${per.color}18;color:${per.color};padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;margin-bottom:8px;border:1.5px solid ${per.color}30">${per.name}</div>
+      <div class="pgrid">${its.map(it=>`<div class="pg-item ${it.done?'dn':''}" onclick="tgPD(${it.id},'personal')">
+        <div style="flex:1"><div class="pg-name">${it.name}</div><div class="pg-sub">${it.qty}${it.unit?' '+it.unit:''}</div></div>
+        <span style="font-size:20px">${it.done?'✅':'⬜'}</span></div>`).join('')}
+      </div></div>`;}).join('');
+}
+ 
+// ── 담당자별 ──
+function rBy(){
+  const gs=[...ppl.map(p=>({p,its:items.filter(i=>i.person===p.id)})),{p:null,its:items.filter(i=>!ppl.find(p=>p.id===i.person))}].filter(g=>g.its.length);
+  const sec=document.getElementById('by-sec');
+  if(!gs.length){sec.innerHTML='<div class="emp"><div class="ei">👥</div><p>담당자 배정 없음</p></div>';return;}
+  sec.innerHTML=gs.map(g=>{
+    const p=g.p,k=(p?p.id:'nn')+'b',op=acc[k];
+    return`<div class="ac-card"><div class="ac-hd" onclick="tgA('${k}',rBy)">
+      <div class="av" style="background:${p?p.color:'#a0aec0'}">${p?p.name[0]:'?'}</div>
+      <span class="acn">${p?p.name:'미배정'}</span>
+      <span class="ac-cnt">${g.its.length}개</span>
+      <span style="color:#c0ccda;margin-left:4px;font-size:12px">${op?'▲':'▼'}</span>
+    </div><div class="ac-body ${op?'op':''}">
+      ${g.its.map(it=>{const cat=C(it.cat);return`<div class="ac-row">
+        <input type="checkbox" ${it.done?'checked':''} onchange="tgPD(${it.id},'by')" style="cursor:pointer;width:14px;height:14px;flex-shrink:0;accent-color:#3182ce">
+        <span style="padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;background:${cat.bg};color:${cat.tx};white-space:nowrap;flex-shrink:0">${cat.lbl}</span>
+        <span class="ac-name" style="${it.done?'text-decoration:line-through;opacity:.4':''}">${it.name}</span>
+        <span class="ac-qty">${it.qty}${it.unit?' '+it.unit:''}</span>
+        <span style="font-size:10px;color:#a0aec0">${(PT[it.pt]||{lbl:''}).lbl}</span>
+      </div>`}).join('')}
+    </div></div>`;}).join('');
+}
+function tgA(k,fn){acc[k]=!acc[k];fn();}
+ 
+// ── 설정 ──
+function rPpl(){
+  document.getElementById('pgrid').innerHTML=ppl.map(p=>`
+    <div class="pp-card">
+      <div class="pp-av" style="background:${p.color}">${p.name[0]}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:13px">${p.name}</div><div style="font-size:11px;color:#a0aec0">${items.filter(i=>i.person===p.id).length}개 담당</div></div>
+      <button class="pp-del" onclick="delPP('${p.id}')">✕</button>
+    </div>`).join('');
+}
+function addPP(){
+  const nm=document.getElementById('nname').value.trim(),cl=document.getElementById('ncolor').value.trim()||'#718096';
+  if(!nm)return alert('이름을 입력하세요');
+  ppl.push({id:'p'+Date.now(),name:nm,color:cl});
+  document.getElementById('nname').value='';document.getElementById('ncolor').value='';
+  rPpl();fillFilters();if(document.getElementById('panel-list').classList.contains('on'))rTable();
+}
+function delPP(id){
+  if(!confirm('삭제하면 해당 담당자 품목이 미배정됩니다'))return;
+  items.forEach(i=>{if(i.person===id)i.person='';});
+  ppl=ppl.filter(p=>p.id!==id);rPpl();fillFilters();
+  if(document.getElementById('panel-list').classList.contains('on'))rTable();
+}
+function rCats(){
+  document.getElementById('cat-chips').innerHTML=CATS.map(c=>`
+    <span class="cat-chip" style="background:${c.bg};color:${c.tx}">${c.lbl}
+      ${c.id!=='기타'?`<button class="cat-xbtn" onclick="delCat(this)" data-id="${c.id}">✕</button>`:''}
+    </span>`).join('');
+}
+function addCat(){
+  const nm=document.getElementById('ncat').value.trim(),bg=document.getElementById('ncatbg').value.trim()||'#edf2f7';
+  if(!nm||CATS.find(c=>c.id===nm))return;
+  CATS.push({id:nm,lbl:nm,bg,tx:'#2d3748'});
+  document.getElementById('ncat').value='';document.getElementById('ncatbg').value='';
+  rCats();fillFilters();
+}
+function delCat(btn){
+  const id=btn.getAttribute('data-id');
+  if(!confirm(`"${id}" 카테고리 삭제 시 해당 품목이 '기타'로 변경됩니다`))return;
+  items.forEach(i=>{if(i.cat===id)i.cat='기타';});
+  CATS=CATS.filter(c=>c.id!==id);rCats();fillFilters();
+  if(document.getElementById('panel-list').classList.contains('on'))rTable();
+}
+ 
+// ── TABS ──
+const PR={list:rTable,cart:rCart,personal:rPersonal,by:rBy,ppl:()=>{rPpl();rCats();}};
+function go(nm){
+  const names=['list','cart','personal','by','ppl'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',names[i]===nm));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('panel-'+nm).classList.add('on');PR[nm]();
+}
+ 
+document.getElementById('hs').textContent=`총 ${items.length}개 항목 | 10인 기준 | 은미 · 남슈`;
+rTable();
+</script>
+</body>
+</html>
