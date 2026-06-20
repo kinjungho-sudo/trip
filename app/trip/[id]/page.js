@@ -26,6 +26,7 @@ export default function TripPage() {
   const [copied, setCopied] = useState('');
   const [loading, setLoading] = useState(true);
   const debounceRefs = useRef({});
+  const pendingIds = useRef(new Set()); // 내가 편집 중인 항목 ID 추적
 
   useEffect(() => {
     if (!id) return;
@@ -61,7 +62,18 @@ export default function TripPage() {
   useEffect(() => {
     if (!id) return;
     const channel = supabase.channel(`project-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `project_id=eq.${id}` }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `project_id=eq.${id}` }, (payload) => {
+        // 내가 편집 중인 항목은 외부 이벤트로 덮어쓰지 않음
+        const changedId = payload.new?.id ?? payload.old?.id;
+        if (pendingIds.current.has(changedId)) return;
+        if (payload.eventType === 'INSERT') {
+          setItems(prev => prev.find(i => i.id === payload.new.id) ? prev : [...prev, payload.new]);
+        } else if (payload.eventType === 'UPDATE') {
+          setItems(prev => prev.map(i => i.id === payload.new.id ? payload.new : i));
+        } else if (payload.eventType === 'DELETE') {
+          setItems(prev => prev.filter(i => i.id !== payload.old.id));
+        }
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'people', filter: `project_id=eq.${id}` }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: `project_id=eq.${id}` }, () => loadAll())
       .subscribe();
@@ -95,10 +107,12 @@ export default function TripPage() {
 
   function debounceUpdate(itemId, field, value) {
     updateItemLocal(itemId, field, value);
+    pendingIds.current.add(itemId);
     const key = `${itemId}_${field}`;
     clearTimeout(debounceRefs.current[key]);
     debounceRefs.current[key] = setTimeout(() => {
-      supabase.from('items').update({ [field]: value }).eq('id', itemId);
+      supabase.from('items').update({ [field]: value }).eq('id', itemId)
+        .then(() => { setTimeout(() => pendingIds.current.delete(itemId), 1000); });
     }, 500);
   }
 
