@@ -1,10 +1,11 @@
 'use client';
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
 export default function Home() {
   const router = useRouter();
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('trip_id');
@@ -18,12 +19,13 @@ export default function Home() {
       .select()
       .single()
       .then(({ data }) => {
-        if (!data) return;
+        if (!data) { setError(true); return; }
         localStorage.setItem('trip_id', data.id);
         localStorage.setItem(`token_${data.id}`, data.edit_token);
         localStorage.setItem(`proj_${data.id}`, JSON.stringify(data));
         router.replace(`/trip/${data.id}`);
-      });
+      })
+      .catch(() => setError(true));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -36,7 +38,10 @@ export default function Home() {
     }}>
       <div style={{ fontSize: 48 }}>🗺️</div>
       <div style={{ fontSize: 20, fontWeight: 800 }}>TripMate</div>
-      <div style={{ fontSize: 14, opacity: 0.7 }}>불러오는 중...</div>
+      {error
+        ? <div style={{ fontSize: 14, opacity: 0.8 }}>연결 실패 — 새로고침 해주세요</div>
+        : <div style={{ fontSize: 14, opacity: 0.7 }}>불러오는 중...</div>
+      }
     </div>
   );
 }

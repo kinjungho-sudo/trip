@@ -51,35 +51,35 @@ export default function TripPage() {
       supabase.from('categories').select('*').eq('project_id', id).order('sort_order'),
       supabase.from('items').select('*').eq('project_id', id).order('sort_order'),
     ]).then(([{ data: proj }, { data: p }, { data: c }, { data: it }]) => {
-      // RLS가 SELECT를 막을 경우 localStorage 캐시로 폴백
       const cached = localStorage.getItem(`proj_${id}`);
       const effectiveProj = proj || (cached ? JSON.parse(cached) : null);
       if (!effectiveProj) { setLoading(false); return; }
-      if (proj) localStorage.setItem(`proj_${id}`, JSON.stringify(proj)); // 최신 데이터 캐시 갱신
+      if (proj) localStorage.setItem(`proj_${id}`, JSON.stringify(proj));
       setProject(effectiveProj);
       if (p) setPeople(p);
       if (c) setCategories(c);
       if (it) setItems(it);
-      if (tokenParam === effectiveProj.edit_token || tokenLocal === effectiveProj.edit_token) {
+      // edit_token이 있을 때만 비교 (null === null 오탐 방지)
+      if (effectiveProj.edit_token &&
+          (tokenParam === effectiveProj.edit_token || tokenLocal === effectiveProj.edit_token)) {
         setCanEdit(true);
         if (tokenLocal !== effectiveProj.edit_token)
           localStorage.setItem(`token_${id}`, effectiveProj.edit_token);
       }
       setLoading(false);
-    });
+    }).catch(() => setLoading(false)); // 네트워크 오류 시 무한 로딩 방지
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // people/categories 변경 시만 재조회 — items는 realtime 이벤트로 개별 처리
   const loadAll = useCallback(async () => {
     if (!id) return;
-    const [{ data: p }, { data: c }, { data: it }] = await Promise.all([
+    const [{ data: p }, { data: c }] = await Promise.all([
       supabase.from('people').select('*').eq('project_id', id).order('created_at'),
       supabase.from('categories').select('*').eq('project_id', id).order('sort_order'),
-      supabase.from('items').select('*').eq('project_id', id).order('sort_order'),
     ]);
     if (p) setPeople(p);
     if (c) setCategories(c);
-    if (it) setItems(it);
   }, [id]);
 
   // loadAll은 realtime 콜백에서만 호출 — 초기 마운트 실행 제거 (초기 로드 useEffect에서 이미 처리)
@@ -90,7 +90,8 @@ export default function TripPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `project_id=eq.${id}` }, (payload) => {
         // 내가 편집 중인 항목은 외부 이벤트로 덮어쓰지 않음
         const changedId = payload.new?.id ?? payload.old?.id;
-        if (pendingIds.current.has(changedId)) return;
+        // DELETE는 pendingIds 무관하게 항상 처리 (편집 중 삭제 시 유령 항목 방지)
+        if (pendingIds.current.has(changedId) && payload.eventType !== 'DELETE') return;
         if (payload.eventType === 'INSERT') {
           setItems(prev => prev.find(i => i.id === payload.new.id) ? prev : [...prev, payload.new]);
         } else if (payload.eventType === 'UPDATE') {
@@ -182,7 +183,7 @@ export default function TripPage() {
   }
 
   const viewUrl = typeof window !== 'undefined' ? `${window.location.origin}/trip/${id}` : '';
-  const editUrl = project ? `${viewUrl}?token=${project.edit_token}` : '';
+  const editUrl = project?.edit_token ? `${viewUrl}?token=${project.edit_token}` : '';
 
   function copyUrl(url, key) {
     navigator.clipboard.writeText(url);
