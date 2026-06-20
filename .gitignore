@@ -12,5 +12,8 @@
 # vercel
 .vercel
 
+# scripts (일회성, 키 포함 가능성)
+/scripts/
+
 # misc
 .DS_Store
