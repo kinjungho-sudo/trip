@@ -92,7 +92,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
   color:#fff;padding-top:env(safe-area-inset-top,0);
   position:fixed;top:0;left:0;right:0;z-index:100;
 }
-.hdr-spacer{height:var(--hdr-h,62px)}
+.hdr-spacer{height:var(--hdr-h,106px)}
 .view-only-banner{background:rgba(254,243,199,.97);color:#92400e;font-size:12px;font-weight:600;padding:9px 16px;text-align:center}
 .hdr-inner{padding:14px 16px 10px}
 .hdr-top{display:flex;align-items:center;gap:10px}
@@ -163,13 +163,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .card .l{font-size:10px;color:var(--t3);margin-top:4px;font-weight:600;letter-spacing:.3px}
 
 /* ─────────────── CONTROLS ─────────────── */
-.ctl{padding:0 14px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .addbtn{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:background .12s}
 .addbtn:hover{background:var(--blue-d)}
 .addbtn:disabled{background:var(--t3);cursor:not-allowed}
-.add-item-btn{display:inline-flex}
-.fsel{border:1.5px solid var(--bd);border-radius:10px;padding:9px 10px;font-size:13px;outline:none;color:var(--t1);cursor:pointer;background:var(--white);transition:border-color .12s;font-weight:500}
-.fsel:focus{border-color:var(--blue)}
 
 /* ─────────────── MOBILE ITEM CARDS ─────────────── */
 .item-cards{padding:0 14px 20px;display:flex;flex-direction:column;gap:8px}
@@ -201,7 +197,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .tw{padding:0 14px 20px;overflow-x:clip}
 table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--bd);table-layout:fixed}
 .col-check{width:26px}.col-name{width:100px}.col-qty{width:40px}.col-person{width:58px}.col-purchase{width:66px}.col-cat{width:66px}.col-del{width:26px}
-thead{position:sticky;top:var(--hdr-h,80px);z-index:50}
+thead{position:sticky;top:var(--hdr-h,106px);z-index:50}
 thead tr{background:#f8faff}
 thead th{padding:8px 4px;text-align:left;font-size:9px;font-weight:700;color:var(--t3);white-space:nowrap;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--bd)}
 tbody tr{border-bottom:1px solid var(--bd2);border-left:3px solid transparent;transition:background .1s}

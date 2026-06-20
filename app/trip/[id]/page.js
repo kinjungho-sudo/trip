@@ -82,7 +82,7 @@ export default function TripPage() {
     if (it) setItems(it);
   }, [id]);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  // loadAll은 realtime 콜백에서만 호출 — 초기 마운트 실행 제거 (초기 로드 useEffect에서 이미 처리)
 
   useEffect(() => {
     if (!id) return;
