@@ -3,8 +3,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
-const PURCHASE_LABELS = { mart: '🛒 마트', online: '📦 주문', home: '🏠 개인 준비' };
-const PURCHASE_COLORS = { mart: '#10b981', online: '#3b82f6', home: '#8b5cf6' };
+const PURCHASE_LABELS = { mart: '🛒 마트', coupang: '📦 쿠팡', mealkit: '🍱 밀키트', home: '🏠 개인 준비' };
+const PURCHASE_COLORS = { mart: '#10b981', coupang: '#3b82f6', mealkit: '#f59e0b', home: '#8b5cf6' };
+const PURCHASE_TYPES = ['mart', 'coupang', 'mealkit', 'home'];
 const PERSON_COLORS = ['#4299e1','#48bb78','#ed8936','#e53e3e','#9f7aea','#38b2ac','#f6ad55','#fc8181'];
 
 export default function TripPage() {
@@ -19,6 +20,7 @@ export default function TripPage() {
   const [tab, setTab] = useState('list');
   const [filterPerson, setFilterPerson] = useState('');
   const [filterCat, setFilterCat] = useState('');
+  const [filterPurchase, setFilterPurchase] = useState('');
   const [canEdit, setCanEdit] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [copied, setCopied] = useState('');
@@ -71,7 +73,8 @@ export default function TripPage() {
 
   const filteredItems = items.filter(it =>
     (!filterPerson || it.person_id === filterPerson) &&
-    (!filterCat || it.category_id === filterCat)
+    (!filterCat || it.category_id === filterCat) &&
+    (!filterPurchase || it.purchase_type === filterPurchase)
   );
 
   const total = items.length;
@@ -203,13 +206,17 @@ export default function TripPage() {
             </div>
             <div className="ctl">
               {canEdit && <button className="addbtn add-item-btn" onClick={addItem}>+ 항목 추가</button>}
-              <select className="fsel" value={filterPerson} onChange={e => setFilterPerson(e.target.value)}>
-                <option value="">전체 담당자</option>
-                {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              <select className="fsel" value={filterPurchase} onChange={e => setFilterPurchase(e.target.value)}>
+                <option value="">전체 구매처</option>
+                {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
               </select>
               <select className="fsel" value={filterCat} onChange={e => setFilterCat(e.target.value)}>
                 <option value="">전체 카테고리</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <select className="fsel" value={filterPerson} onChange={e => setFilterPerson(e.target.value)}>
+                <option value="">전체 담당자</option>
+                {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </div>
 
@@ -240,7 +247,8 @@ export default function TripPage() {
                         <select className="item-tag-sel" value={it.purchase_type || 'mart'} disabled={!canEdit}
                           onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
                           <option value="mart">🛒 마트</option>
-                          <option value="online">📦 주문</option>
+                          <option value="coupang">📦 쿠팡</option>
+                          <option value="mealkit">🍱 밀키트</option>
                           <option value="home">🏠 개인 준비</option>
                         </select>
                         {categories.length > 0 && (
