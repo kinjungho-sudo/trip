@@ -161,6 +161,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 
 /* ─────────────── MOBILE ITEM CARDS ─────────────── */
 .item-cards{padding:0 14px 20px;display:flex;flex-direction:column;gap:8px}
+.cat-header{padding:10px 4px 4px;font-size:11px;font-weight:700;color:var(--t2);letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid var(--bd);margin-bottom:4px}
 .item-card{
   background:var(--white);border-radius:var(--r);padding:13px 14px;
   box-shadow:var(--sh);border:1px solid var(--bd);border-left-width:4px;
@@ -193,6 +194,7 @@ tbody tr{border-bottom:1px solid var(--bd2);border-left:4px solid transparent;tr
 tbody tr:last-child{border-bottom:none}
 tbody tr:hover{background:#f8faff}
 tbody tr.dn{opacity:.35}tbody tr.dn .ni{text-decoration:line-through}
+tr.cat-row td{background:var(--bg);padding:6px 12px;font-size:12px;font-weight:700;color:var(--t2);letter-spacing:.04em;border-bottom:1.5px solid var(--bd);text-transform:uppercase}
 td{padding:5px 8px;vertical-align:middle}
 .ni{border:none;background:transparent;font-size:13px;font-weight:600;color:var(--t1);padding:6px 8px;width:100%;border-radius:8px;outline:none}
 .ni:focus{background:var(--blue-l);color:var(--blue)}.ni:disabled{cursor:default}
