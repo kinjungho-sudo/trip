@@ -25,5 +25,16 @@ export default function Home() {
       });
   }, [router]);
 
-  return null;
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(145deg,#0f1d4e 0%,#1e3a8a 45%,#4F6EF7 100%)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: '#fff', flexDirection: 'column', gap: 16,
+    }}>
+      <div style={{ fontSize: 48 }}>🗺️</div>
+      <div style={{ fontSize: 20, fontWeight: 800 }}>TripMate</div>
+      <div style={{ fontSize: 14, opacity: 0.7 }}>불러오는 중...</div>
+    </div>
+  );
 }

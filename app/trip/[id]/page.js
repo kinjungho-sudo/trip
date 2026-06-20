@@ -216,6 +216,8 @@ export default function TripPage() {
         </div>
       </div>
 
+      <div className="hdr-spacer" />
+
       {/* ── 탭 (데스크톱) ── */}
       <div className="tabs">
         {TABS.map(([key, icon, label]) => (
@@ -459,32 +461,14 @@ export default function TripPage() {
           <div className="share-box" onClick={e => e.stopPropagation()}>
             <div className="share-handle" />
             <div className="modal-title">🔗 공유하기</div>
-
-            <div style={{ marginBottom: 16 }}>
-              <span className="readonly-badge">👁 보기 전용</span>
-              <div className="share-row">
-                <input className="share-url" readOnly value={viewUrl} />
-                <button className="copy-btn" onClick={() => copyUrl(viewUrl, 'view')}>
-                  {copied === 'view' ? '✓ 복사됨' : '복사'}
-                </button>
-              </div>
-              <div className="share-desc">이 링크를 받은 사람은 내용을 볼 수만 있어요.</div>
+            <div className="share-row">
+              <input className="share-url" readOnly value={editUrl} />
+              <button className="copy-btn" onClick={() => copyUrl(editUrl, 'edit')}>
+                {copied === 'edit' ? '✓ 복사됨' : '복사'}
+              </button>
             </div>
-
-            {canEdit && (
-              <div>
-                <span className="edit-badge">✏️ 편집 가능</span>
-                <div className="share-row">
-                  <input className="share-url" readOnly value={editUrl} />
-                  <button className="copy-btn" onClick={() => copyUrl(editUrl, 'edit')}>
-                    {copied === 'edit' ? '✓ 복사됨' : '복사'}
-                  </button>
-                </div>
-                <div className="share-desc">⚠️ 이 링크를 받은 사람은 항목을 추가·수정·삭제할 수 있어요. 신뢰하는 사람에게만 공유하세요.</div>
-              </div>
-            )}
-
-            <button className="modal-cancel" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowShare(false)}>닫기</button>
+            <div className="share-desc">이 링크를 받은 사람은 항목을 추가·수정·삭제할 수 있어요.</div>
+            <button className="modal-cancel" style={{ width: '100%', marginTop: 16 }} onClick={() => setShowShare(false)}>닫기</button>
           </div>
         </div>
       )}

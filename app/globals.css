@@ -90,8 +90,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .hdr{
   background:linear-gradient(145deg,#0f1d4e 0%,#1e3a8a 45%,#4F6EF7 100%);
   color:#fff;padding-top:env(safe-area-inset-top,0);
-  position:sticky;top:0;z-index:100;
+  position:fixed;top:0;left:0;right:0;z-index:100;
 }
+.hdr-spacer{height:var(--hdr-h,62px)}
 .view-only-banner{background:rgba(254,243,199,.97);color:#92400e;font-size:12px;font-weight:600;padding:9px 16px;text-align:center}
 .hdr-inner{padding:14px 16px 10px}
 .hdr-top{display:flex;align-items:center;gap:10px}
