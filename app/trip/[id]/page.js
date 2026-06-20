@@ -322,9 +322,7 @@ export default function TripPage() {
                         <td>
                           <select className="ns" value={it.purchase_type || 'mart'} disabled={!canEdit}
                             onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
-                            <option value="mart">🛒 마트</option>
-                            <option value="online">📦 인터넷</option>
-                            <option value="home">🏠 집에서</option>
+                            {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
                           </select>
                         </td>
                         <td>
