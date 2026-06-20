@@ -22,7 +22,6 @@ export default function TripPage() {
   const [canEdit, setCanEdit] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [copied, setCopied] = useState('');
-  const [openAccordions, setOpenAccordions] = useState({});
   const [loading, setLoading] = useState(true);
   const debounceRefs = useRef({});
 
@@ -148,12 +147,6 @@ export default function TripPage() {
     setTimeout(() => setCopied(''), 2000);
   }
 
-  async function toggleAllCart(type, targetDone) {
-    if (!canEdit) return;
-    setItems(prev => prev.map(it => it.purchase_type === type ? { ...it, is_done: targetDone } : it));
-    await supabase.from('items').update({ is_done: targetDone }).eq('project_id', id).eq('purchase_type', type);
-  }
-
   if (loading) return (
     <div className="loading">
       <span className="loading-icon">✈️</span>
@@ -164,9 +157,6 @@ export default function TripPage() {
 
   const TABS = [
     ['list',     '📋', '목록'],
-    ['cart',     '🛒', '장바구니'],
-    ['personal', '🎒', '개인'],
-    ['by',       '👥', '담당자'],
     ['settings', '⚙️', '설정'],
   ];
 
@@ -328,184 +318,6 @@ export default function TripPage() {
                   })}
                 </tbody>
               </table>
-            </div>
-          </div>
-        )}
-
-        {/* ── 장바구니 ── */}
-        {tab === 'cart' && (
-          <div className="panel on">
-            <div className="cart-sum">
-              {['mart', 'online', 'home'].map(type => (
-                <div key={type} className={`cart-card c-${type}`}>
-                  <div className="v">
-                    {items.filter(i => i.purchase_type === type && i.is_done).length}
-                    <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--t3)' }}>
-                      /{items.filter(i => i.purchase_type === type).length}
-                    </span>
-                  </div>
-                  <div className="l">{PURCHASE_LABELS[type]}</div>
-                </div>
-              ))}
-            </div>
-            {['mart', 'online', 'home'].map(type => {
-              const group = items.filter(i => i.purchase_type === type);
-              if (!group.length) return null;
-              const allDone = group.every(i => i.is_done);
-              return (
-                <div key={type} className="cart-sec">
-                  <div className={`cart-hd h-${type}`}>
-                    <span className="cart-sec-name">{PURCHASE_LABELS[type]}</span>
-                    <span className="cart-sec-cnt">{group.filter(i => i.is_done).length}/{group.length}</span>
-                    {canEdit && (
-                      <button className={`all-btn${allDone ? ' done-all' : ''}`} onClick={() => toggleAllCart(type, !allDone)}>
-                        {allDone ? '✓ 완료' : '전체완료'}
-                      </button>
-                    )}
-                  </div>
-                  <div className="cart-body">
-                    {group.map(it => {
-                      const person = personById(it.person_id);
-                      return (
-                        <div key={it.id} className={`cart-row${it.is_done ? ' done-row' : ''}`}
-                          onClick={() => toggleDone(it.id, it.is_done)}>
-                          <input type="checkbox" className="cart-cb" checked={!!it.is_done} onChange={() => {}} />
-                          <span className="cname">{it.name}</span>
-                          {it.quantity && <span className="cqty">{it.quantity}</span>}
-                          {person && (
-                            <span className="per-tag" style={{ background: person.color + '22', color: person.color }}>
-                              {person.name}
-                            </span>
-                          )}
-                          {it.is_done && <span className="done-badge">완료</span>}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── 개인지참 ── */}
-        {tab === 'personal' && (
-          <div className="panel on" style={{ padding: '14px' }}>
-            {people.length === 0 && (
-              <div className="emp"><div className="ei">👥</div><p>설정 탭에서 참여자를 추가하세요</p></div>
-            )}
-            {people.map(person => {
-              const myItems = items.filter(i => i.person_id === person.id);
-              const myDone = myItems.filter(i => i.is_done).length;
-              const myPct = myItems.length ? Math.round(myDone / myItems.length * 100) : 0;
-              return (
-                <div key={person.id}>
-                  <div className="person-hdr">
-                    <div className="av" style={{ background: person.color }}>{person.name[0]}</div>
-                    <div className="person-info">
-                      <div className="person-name">{person.name}</div>
-                      <div className="person-prog-wrap">
-                        <div className="person-prog">
-                          <div className="person-prog-bar" style={{ width: `${myPct}%`, background: person.color }} />
-                        </div>
-                        <span className="person-cnt">{myDone}/{myItems.length}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="pgrid">
-                    {myItems.length === 0 && (
-                      <div style={{ color: 'var(--t3)', fontSize: 13, padding: '4px 0 12px' }}>담당 항목 없음</div>
-                    )}
-                    {myItems.map(it => (
-                      <div key={it.id} className={`pg-item${it.is_done ? ' dn' : ''}`}
-                        onClick={() => toggleDone(it.id, it.is_done)}>
-                        <div className="av" style={{ background: person.color, width: 28, height: 28, fontSize: 11, flexShrink: 0 }}>
-                          {it.is_done ? '✓' : person.name[0]}
-                        </div>
-                        <div>
-                          <div className="pg-name">{it.name}</div>
-                          <div className="pg-sub">{PURCHASE_LABELS[it.purchase_type || 'mart']}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── 담당자별 ── */}
-        {tab === 'by' && (
-          <div className="panel on">
-            <div className="sec">
-              {people.length === 0 && (
-                <div className="emp"><div className="ei">👥</div><p>설정 탭에서 참여자를 추가하세요</p></div>
-              )}
-              {people.map(person => {
-                const myItems = items.filter(i => i.person_id === person.id);
-                const myDone = myItems.filter(i => i.is_done).length;
-                const open = !!openAccordions[person.id];
-                return (
-                  <div key={person.id} className="ac-card">
-                    <div className="ac-hd" onClick={() => setOpenAccordions(prev => ({ ...prev, [person.id]: !open }))}>
-                      <div className="av" style={{ background: person.color }}>{person.name[0]}</div>
-                      <div className="acn">{person.name}</div>
-                      <div className="ac-cnt">{myDone}/{myItems.length}</div>
-                      <span style={{ color: 'var(--t3)', fontSize: 13 }}>{open ? '▲' : '▼'}</span>
-                    </div>
-                    <div className={`ac-body${open ? ' op' : ''}`}>
-                      {myItems.length === 0 && (
-                        <div style={{ padding: '13px 16px', color: 'var(--t3)', fontSize: 13 }}>담당 항목 없음</div>
-                      )}
-                      {myItems.map(it => (
-                        <div key={it.id} className="ac-row">
-                          <input type="checkbox" checked={!!it.is_done}
-                            onChange={() => toggleDone(it.id, it.is_done)} disabled={!canEdit} />
-                          <span className="ac-name"
-                            style={it.is_done ? { textDecoration: 'line-through', color: 'var(--t3)' } : {}}>
-                            {it.name}
-                          </span>
-                          <span className="ac-qty">{it.quantity || ''}</span>
-                          <span style={{ fontSize: 11, color: PURCHASE_COLORS[it.purchase_type || 'mart'], fontWeight: 700 }}>
-                            {PURCHASE_LABELS[it.purchase_type || 'mart']}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* 미배정 */}
-              {(() => {
-                const unassigned = items.filter(i => !i.person_id);
-                if (!unassigned.length) return null;
-                const open = !!openAccordions['__none__'];
-                return (
-                  <div className="ac-card">
-                    <div className="ac-hd" onClick={() => setOpenAccordions(prev => ({ ...prev, __none__: !open }))}>
-                      <div className="av" style={{ background: '#cbd5e0' }}>?</div>
-                      <div className="acn">미배정</div>
-                      <div className="ac-cnt">{unassigned.length}</div>
-                      <span style={{ color: 'var(--t3)', fontSize: 13 }}>{open ? '▲' : '▼'}</span>
-                    </div>
-                    <div className={`ac-body${open ? ' op' : ''}`}>
-                      {unassigned.map(it => (
-                        <div key={it.id} className="ac-row">
-                          <input type="checkbox" checked={!!it.is_done}
-                            onChange={() => toggleDone(it.id, it.is_done)} disabled={!canEdit} />
-                          <span className="ac-name"
-                            style={it.is_done ? { textDecoration: 'line-through', color: 'var(--t3)' } : {}}>
-                            {it.name}
-                          </span>
-                          <span className="ac-qty">{it.quantity || ''}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           </div>
         )}
