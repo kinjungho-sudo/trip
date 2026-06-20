@@ -185,7 +185,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 
 /* ─────────────── TABLE (desktop) ─────────────── */
 .tw{padding:0 14px 20px;overflow-x:auto;display:none}
-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--bd);min-width:520px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--bd);min-width:520px;table-layout:fixed}
+.col-check{width:36px}.col-name{width:160px}.col-qty{width:64px}.col-person{width:88px}.col-purchase{width:90px}.col-cat{width:90px}.col-del{width:36px}
 thead tr{background:#f8faff}
 thead th{padding:12px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--t3);white-space:nowrap;letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid var(--bd)}
 tbody tr{border-bottom:1px solid var(--bd2);border-left:4px solid transparent;transition:background .1s}

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
-const PURCHASE_LABELS = { mart: '🛒 마트', online: '📦 인터넷', home: '🏠 집에서' };
+const PURCHASE_LABELS = { mart: '🛒 마트', online: '📦 주문', home: '🏠 개인 준비' };
 const PURCHASE_COLORS = { mart: '#10b981', online: '#3b82f6', home: '#8b5cf6' };
 const PERSON_COLORS = ['#4299e1','#48bb78','#ed8936','#e53e3e','#9f7aea','#38b2ac','#f6ad55','#fc8181'];
 
@@ -250,8 +250,8 @@ export default function TripPage() {
                         <select className="item-tag-sel" value={it.purchase_type || 'mart'} disabled={!canEdit}
                           onChange={e => debounceUpdate(it.id, 'purchase_type', e.target.value)}>
                           <option value="mart">🛒 마트</option>
-                          <option value="online">📦 인터넷</option>
-                          <option value="home">🏠 집에서</option>
+                          <option value="online">📦 주문</option>
+                          <option value="home">🏠 개인 준비</option>
                         </select>
                         {categories.length > 0 && (
                           <select className="item-tag-sel" value={it.category_id || ''} disabled={!canEdit}
@@ -276,13 +276,13 @@ export default function TripPage() {
               <table>
                 <thead>
                   <tr>
-                    <th style={{ width: 32 }}>✓</th>
-                    <th>항목명</th>
-                    <th style={{ width: 60 }}>수량</th>
-                    <th style={{ width: 90 }}>담당자</th>
-                    <th style={{ width: 100 }}>구매처</th>
-                    <th style={{ width: 80 }}>카테고리</th>
-                    {canEdit && <th style={{ width: 32 }}></th>}
+                    <th className="col-check">✓</th>
+                    <th className="col-name">항목명</th>
+                    <th className="col-qty">수량</th>
+                    <th className="col-person">담당자</th>
+                    <th className="col-purchase">구매처</th>
+                    <th className="col-cat">카테고리</th>
+                    {canEdit && <th className="col-del"></th>}
                   </tr>
                 </thead>
                 <tbody>
