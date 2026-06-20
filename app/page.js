@@ -21,6 +21,7 @@ export default function Home() {
         if (!data) return;
         localStorage.setItem('trip_id', data.id);
         localStorage.setItem(`token_${data.id}`, data.edit_token);
+        localStorage.setItem(`proj_${data.id}`, JSON.stringify(data));
         router.replace(`/trip/${data.id}`);
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps

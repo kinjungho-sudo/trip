@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
 const PURCHASE_LABELS = { mart: '🛒 마트', coupang: '📦 쿠팡', mealkit: '🍱 밀키트', home: '🏠 개인' };
@@ -9,9 +9,7 @@ const PURCHASE_TYPES = ['mart', 'coupang', 'mealkit', 'home'];
 const PERSON_COLORS = ['#4299e1','#48bb78','#ed8936','#e53e3e','#9f7aea','#38b2ac','#f6ad55','#fc8181'];
 
 export default function TripPage() {
-  const router = useRouter();
   const { id } = useParams();
-  const searchParams = useSearchParams();
 
   const [project, setProject] = useState(null);
   const [people, setPeople] = useState([]);
@@ -43,23 +41,29 @@ export default function TripPage() {
   // 초기 로드: project + 전체 데이터 병렬로 한번에 (경쟁 조건 방지)
   useEffect(() => {
     if (!id) return;
-    const tokenParam = searchParams.get('token');
+    const tokenParam = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('token')
+      : null;
+    const tokenLocal = localStorage.getItem(`token_${id}`);
     Promise.all([
-      supabase.from('projects').select('*').eq('id', id).single(),
+      supabase.from('projects').select('*').eq('id', id).maybeSingle(),
       supabase.from('people').select('*').eq('project_id', id).order('created_at'),
       supabase.from('categories').select('*').eq('project_id', id).order('sort_order'),
       supabase.from('items').select('*').eq('project_id', id).order('sort_order'),
-    ]).then(([{ data: proj, error }, { data: p }, { data: c }, { data: it }]) => {
-      if (error || !proj) { setLoading(false); return; }
-      setProject(proj);
+    ]).then(([{ data: proj }, { data: p }, { data: c }, { data: it }]) => {
+      // RLS가 SELECT를 막을 경우 localStorage 캐시로 폴백
+      const cached = localStorage.getItem(`proj_${id}`);
+      const effectiveProj = proj || (cached ? JSON.parse(cached) : null);
+      if (!effectiveProj) { setLoading(false); return; }
+      if (proj) localStorage.setItem(`proj_${id}`, JSON.stringify(proj)); // 최신 데이터 캐시 갱신
+      setProject(effectiveProj);
       if (p) setPeople(p);
       if (c) setCategories(c);
       if (it) setItems(it);
-      const tokenLocal = localStorage.getItem(`token_${id}`);
-      if (tokenParam === proj.edit_token || tokenLocal === proj.edit_token) {
+      if (tokenParam === effectiveProj.edit_token || tokenLocal === effectiveProj.edit_token) {
         setCanEdit(true);
-        if (tokenLocal !== proj.edit_token)
-          localStorage.setItem(`token_${id}`, proj.edit_token);
+        if (tokenLocal !== effectiveProj.edit_token)
+          localStorage.setItem(`token_${id}`, effectiveProj.edit_token);
       }
       setLoading(false);
     });
