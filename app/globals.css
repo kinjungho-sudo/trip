@@ -112,6 +112,15 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .hdr-meta{font-size:12px;opacity:.75;margin-top:7px;font-weight:500}
 .hdr-prog{background:rgba(255,255,255,.22);border-radius:4px;height:4px;margin-top:8px;overflow:hidden}
 .hdr-prog-bar{height:100%;border-radius:4px;background:rgba(255,255,255,.9);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.hdr-ctl{display:flex;gap:5px;padding-top:8px}
+.hdr-fsel{
+  flex:1;min-width:0;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);
+  color:#fff;border-radius:8px;padding:5px 4px;
+  font-size:10px;font-weight:600;
+  -webkit-appearance:none;appearance:none;text-align:center;cursor:pointer;
+}
+.hdr-fsel option{background:#1e3a8a;color:#fff}
 
 /* ─────────────── TOP TABS (desktop) ─────────────── */
 .tabs{

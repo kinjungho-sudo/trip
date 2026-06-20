@@ -40,27 +40,31 @@ export default function TripPage() {
     return () => window.removeEventListener('resize', update);
   }, [loading]);
 
+  // 초기 로드: project + 전체 데이터 병렬로 한번에 (경쟁 조건 방지)
   useEffect(() => {
     if (!id) return;
     const tokenParam = searchParams.get('token');
-    supabase.from('projects').select('*').eq('id', id).single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          // 루프 방지: 홈으로 리다이렉트 하지 않고 localStorage 정리 후 에러 표시
-          localStorage.removeItem('trip_id');
-          setLoading(false);
-          return;
-        }
-        setProject(data);
-        const tokenLocal = localStorage.getItem(`token_${id}`);
-        if (tokenParam === data.edit_token || tokenLocal === data.edit_token) {
-          setCanEdit(true);
-          if (tokenLocal !== data.edit_token)
-            localStorage.setItem(`token_${id}`, data.edit_token);
-        }
-      });
+    Promise.all([
+      supabase.from('projects').select('*').eq('id', id).single(),
+      supabase.from('people').select('*').eq('project_id', id).order('created_at'),
+      supabase.from('categories').select('*').eq('project_id', id).order('sort_order'),
+      supabase.from('items').select('*').eq('project_id', id).order('sort_order'),
+    ]).then(([{ data: proj, error }, { data: p }, { data: c }, { data: it }]) => {
+      if (error || !proj) { setLoading(false); return; }
+      setProject(proj);
+      if (p) setPeople(p);
+      if (c) setCategories(c);
+      if (it) setItems(it);
+      const tokenLocal = localStorage.getItem(`token_${id}`);
+      if (tokenParam === proj.edit_token || tokenLocal === proj.edit_token) {
+        setCanEdit(true);
+        if (tokenLocal !== proj.edit_token)
+          localStorage.setItem(`token_${id}`, proj.edit_token);
+      }
+      setLoading(false);
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]); // searchParams/router 제외 — 변경 시 재실행하면 루프 발생
+  }, [id]);
 
   const loadAll = useCallback(async () => {
     if (!id) return;
@@ -72,7 +76,6 @@ export default function TripPage() {
     if (p) setPeople(p);
     if (c) setCategories(c);
     if (it) setItems(it);
-    setLoading(false);
   }, [id]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
@@ -189,7 +192,22 @@ export default function TripPage() {
       <span>불러오는 중...</span>
     </div>
   );
-  if (!project) return null;
+  if (!project) return (
+    <div style={{
+      minHeight:'100vh',
+      background:'linear-gradient(145deg,#0f1d4e 0%,#1e3a8a 45%,#4F6EF7 100%)',
+      display:'flex',alignItems:'center',justifyContent:'center',
+      color:'#fff',flexDirection:'column',gap:16,
+    }}>
+      <div style={{fontSize:48}}>😵</div>
+      <div style={{fontSize:18,fontWeight:800}}>불러오지 못했어요</div>
+      <button onClick={() => { localStorage.removeItem('trip_id'); location.href = '/'; }}
+        style={{background:'rgba(255,255,255,.2)',border:'1px solid rgba(255,255,255,.4)',
+          color:'#fff',padding:'12px 24px',borderRadius:12,fontSize:14,fontWeight:700,cursor:'pointer'}}>
+        홈으로 돌아가기
+      </button>
+    </div>
+  );
 
   const TABS = [
     ['list',     '📋', '목록'],
@@ -208,6 +226,20 @@ export default function TripPage() {
           </div>
           <div className="hdr-prog">
             <div className="hdr-prog-bar" style={{ width: `${pct}%` }} />
+          </div>
+          <div className="hdr-ctl">
+            <select className="hdr-fsel" value={filterPurchase} onChange={e => setFilterPurchase(e.target.value)}>
+              <option value="">전체 구매처</option>
+              {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
+            </select>
+            <select className="hdr-fsel" value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+              <option value="">전체 카테고리</option>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <select className="hdr-fsel" value={filterPerson} onChange={e => setFilterPerson(e.target.value)}>
+              <option value="">전체 담당자</option>
+              {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
           </div>
         </div>
       </div>
@@ -240,21 +272,6 @@ export default function TripPage() {
                 <div className="card"><div className="v">{pct}%</div><div className="l">진행률</div></div>
               </div>
             )}
-            <div className="ctl">
-              <select className="fsel" value={filterPurchase} onChange={e => setFilterPurchase(e.target.value)}>
-                <option value="">전체 구매처</option>
-                {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
-              </select>
-              <select className="fsel" value={filterCat} onChange={e => setFilterCat(e.target.value)}>
-                <option value="">전체 카테고리</option>
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <select className="fsel" value={filterPerson} onChange={e => setFilterPerson(e.target.value)}>
-                <option value="">전체 담당자</option>
-                {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </div>
-
             {/* 모바일 카드 리스트 (현재 숨김 — 테이블만 사용) */}
             <div className="item-cards" />
 
