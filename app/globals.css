@@ -321,12 +321,14 @@ td{padding:3px 4px;vertical-align:middle}
 /* ─────────────── DESKTOP ─────────────── */
 @media(min-width:768px){
   body{font-size:14px}
-  .tabs{display:flex}
+  .hdr{position:sticky;top:0} /* 데스크톱: sticky로 변경 (fixed 오버라이드) */
+  .hdr-spacer{display:none}   /* 데스크톱: spacer 불필요 (hdr가 flow에 있음) */
+  .tabs{display:flex;position:sticky;top:0;z-index:90;background:var(--white)}
+  thead{top:49px}             /* 데스크톱: tabs 높이(~49px) 아래에 고정 */
   .bottom-nav{display:none}
   .fab{display:none}
   .add-item-btn{display:inline-flex}
   .panel-wrap{padding-bottom:20px}
-  .hdr{position:static}
   .pgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
   .pp-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 }
