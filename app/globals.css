@@ -195,7 +195,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 /* ─────────────── TABLE ─────────────── */
 .item-cards{display:none}
 .tw{padding:0 14px 20px;overflow-x:clip}
-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--bd);table-layout:fixed}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);border:1px solid var(--bd);table-layout:fixed}
 .col-check{width:26px}.col-name{width:100px}.col-qty{width:40px}.col-person{width:58px}.col-purchase{width:66px}.col-cat{width:66px}.col-del{width:26px}
 .col-settle-name{width:120px}.col-settle-qty{width:54px}.col-settle-person{width:78px}.col-settle-amount{width:82px}
 thead{position:sticky;top:var(--hdr-h,106px);z-index:50}
@@ -343,8 +343,8 @@ td{padding:3px 4px;vertical-align:middle}
   body{font-size:14px}
   .hdr{position:sticky;top:0} /* 데스크톱: sticky로 변경 (fixed 오버라이드) */
   .hdr-spacer{display:none}   /* 데스크톱: spacer 불필요 (hdr가 flow에 있음) */
-  .tabs{display:flex;position:sticky;top:0;z-index:90;background:var(--white)}
-  thead{top:49px}             /* 데스크톱: tabs 높이(~49px) 아래에 고정 */
+  .tabs{display:flex;position:sticky;top:var(--hdr-h,106px);z-index:90;background:var(--white)}
+  thead{top:calc(var(--hdr-h,106px) + var(--tabs-h,49px))}
   .bottom-nav{display:none}
   .fab{display:none}
   .add-item-btn{display:inline-flex}

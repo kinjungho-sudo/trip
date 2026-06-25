@@ -30,8 +30,10 @@ export default function TripPage() {
 
   useEffect(() => {
     const update = () => {
-      if (hdrRef.current)
-        document.documentElement.style.setProperty('--hdr-h', hdrRef.current.offsetHeight + 'px');
+      const hdrH = hdrRef.current?.offsetHeight || 0;
+      document.documentElement.style.setProperty('--hdr-h', hdrH + 'px');
+      const tabsEl = document.querySelector('.tabs');
+      document.documentElement.style.setProperty('--tabs-h', (tabsEl?.offsetHeight || 49) + 'px');
     };
     update();
     window.addEventListener('resize', update);
