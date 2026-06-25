@@ -203,7 +203,8 @@ export default function TripPage() {
   }
 
   function updateAmount(itemId, value) {
-    debounceUpdate(itemId, 'unit_price', value === '' ? null : Number(value));
+    const digits = value.replace(/[^\d]/g, '');
+    debounceUpdate(itemId, 'unit_price', digits === '' ? null : Number(digits));
   }
 
   async function toggleDone(itemId, current) {
@@ -411,8 +412,8 @@ export default function TripPage() {
                 <button className={settlementGroup === 'person' ? 'on' : ''} onClick={() => setSettlementGroup('person')}>담당자별</button>
                 <button className={settlementGroup === 'category' ? 'on' : ''} onClick={() => setSettlementGroup('category')}>카테고리별</button>
               </div>
-              <button className="settle-confirm" onClick={() => setShowSettlementChart(s => !s)}>
-                {showSettlementChart ? '정산표 접기' : '정산 확인'}
+              <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
+                정산 확인
               </button>
             </div>
             <div className="settle-summary">
@@ -432,34 +433,6 @@ export default function TripPage() {
                 )}
               </div>
             </div>
-
-            {showSettlementChart && (
-              <div className="settle-chart">
-                <div className="settle-chart-head">
-                  <span>종합 정산표</span>
-                  <b>{money.format(settlementTotal)}원</b>
-                </div>
-                {settlementChartRows.length === 0 && (
-                  <div className="settle-empty">정산할 금액이 없습니다.</div>
-                )}
-                {settlementChartRows.map(row => (
-                  <div key={row.id} className="settle-chart-row">
-                    <div className="settle-chart-top">
-                      <strong>{row.name}</strong>
-                      <b>{money.format(row.total)}원</b>
-                    </div>
-                    <div className="settle-bar">
-                      <span style={{ width: `${settlementTotal ? Math.max(4, Math.round(row.total / settlementTotal * 100)) : 0}%` }} />
-                    </div>
-                    <div className="settle-chart-items">
-                      {row.items.map(it => (
-                        <span key={it.id}>{it.name} {money.format(amountOf(it.unit_price))}원</span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
 
             <div className="tw settle-table-wrap">
               <table>
@@ -491,7 +464,7 @@ export default function TripPage() {
                             {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                           </select>
                         </td>
-                        <td><input className="nu money-input" type="number" min="0" inputMode="numeric"
+                        <td><input className="nu money-input" type="text" inputMode="numeric"
                           value={it.unit_price ?? ''} disabled={!canEdit}
                           onChange={e => updateAmount(it.id, e.target.value)} placeholder="0" /></td>
                       </tr>
@@ -499,6 +472,46 @@ export default function TripPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {showSettlementChart && (
+          <div className="settle-report-modal" onClick={() => setShowSettlementChart(false)}>
+            <div className="settle-report" onClick={e => e.stopPropagation()}>
+              <div className="settle-report-head">
+                <div>
+                  <div className="settle-report-kicker">TripMate 정산 확인</div>
+                  <h2>종합 정산표</h2>
+                </div>
+                <button onClick={() => setShowSettlementChart(false)}>✕</button>
+              </div>
+              <div className="settle-report-total">
+                <span>전체 지출 합계</span>
+                <b>{money.format(settlementTotal)}원</b>
+              </div>
+              {settlementChartRows.length === 0 && (
+                <div className="settle-empty">정산할 금액이 없습니다.</div>
+              )}
+              {settlementChartRows.map(row => (
+                <section key={row.id} className="settle-report-section">
+                  <div className="settle-report-section-head">
+                    <strong>{row.name}</strong>
+                    <b>{money.format(row.total)}원</b>
+                  </div>
+                  <div className="settle-bar">
+                    <span style={{ width: `${settlementTotal ? Math.max(4, Math.round(row.total / settlementTotal * 100)) : 0}%` }} />
+                  </div>
+                  <div className="settle-report-items">
+                    {row.items.map(it => (
+                      <div key={it.id} className="settle-report-item">
+                        <span>{it.name}</span>
+                        <b>{money.format(amountOf(it.unit_price))}원</b>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           </div>
         )}

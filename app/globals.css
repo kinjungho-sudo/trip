@@ -237,19 +237,26 @@ td{padding:3px 4px;vertical-align:middle}
 .settle-person b{color:var(--t1);font-size:14px;white-space:nowrap}
 .settle-empty{padding:14px;color:var(--t3);font-size:13px;font-weight:600;text-align:center}
 .settle-table-wrap{padding-top:0}
-.settle-chart{margin:0 14px 14px;background:var(--white);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh);overflow:hidden}
-.settle-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid var(--bd2)}
-.settle-chart-head span{font-size:14px;font-weight:800;color:var(--t1)}
-.settle-chart-head b{font-size:15px;color:var(--blue);white-space:nowrap}
-.settle-chart-row{padding:13px 16px;border-bottom:1px solid var(--bd2)}
-.settle-chart-row:last-child{border-bottom:none}
-.settle-chart-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
-.settle-chart-top strong{font-size:13px;color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.settle-chart-top b{font-size:13px;color:var(--t1);white-space:nowrap}
 .settle-bar{height:7px;background:var(--bd2);border-radius:999px;overflow:hidden}
 .settle-bar span{display:block;height:100%;background:var(--blue);border-radius:999px}
-.settle-chart-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-.settle-chart-items span{background:var(--blue-l);color:var(--blue-d);font-size:11px;font-weight:700;padding:5px 8px;border-radius:999px}
+.settle-report-modal{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.56);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.settle-report{width:min(720px,100%);max-height:86vh;overflow:auto;background:var(--white);border-radius:18px;box-shadow:0 22px 70px rgba(15,23,42,.28);border:1px solid var(--bd)}
+.settle-report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:22px 22px 16px;border-bottom:1px solid var(--bd)}
+.settle-report-kicker{font-size:12px;font-weight:800;color:var(--blue);margin-bottom:5px}
+.settle-report h2{font-size:24px;line-height:1.2;color:var(--t1)}
+.settle-report-head button{border:none;background:var(--bg);color:var(--t2);width:34px;height:34px;border-radius:999px;font-size:15px;font-weight:800;cursor:pointer;flex-shrink:0}
+.settle-report-total{margin:18px 22px;background:var(--blue-l);border:1px solid var(--bd);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.settle-report-total span{font-size:13px;font-weight:800;color:var(--t2)}
+.settle-report-total b{font-size:22px;color:var(--blue);white-space:nowrap}
+.settle-report-section{margin:0 22px 16px;border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.settle-report-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;background:#f8faff}
+.settle-report-section-head strong{font-size:15px;color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settle-report-section-head b{font-size:15px;color:var(--t1);white-space:nowrap}
+.settle-report-section .settle-bar{margin:0 16px 12px}
+.settle-report-items{padding:0 16px 14px}
+.settle-report-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--bd2);font-size:13px}
+.settle-report-item span{color:var(--t1);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settle-report-item b{color:var(--blue-d);white-space:nowrap}
 
 /* ─────────────── FAB ─────────────── */
 .fab{
