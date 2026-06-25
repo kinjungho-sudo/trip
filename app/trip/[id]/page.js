@@ -119,6 +119,18 @@ export default function TripPage() {
   const total = items.length;
   const done = items.filter(i => i.is_done).length;
   const pct = total ? Math.round(done / total * 100) : 0;
+  const money = new Intl.NumberFormat('ko-KR');
+  const amountOf = value => Number(value) || 0;
+  const settlementTotal = items.reduce((sum, it) => sum + amountOf(it.unit_price), 0);
+  const settlementByPerson = people.map(p => ({
+    ...p,
+    total: items
+      .filter(it => it.person_id === p.id)
+      .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
+  })).filter(p => p.total > 0);
+  const unassignedSettlementTotal = items
+    .filter(it => !it.person_id)
+    .reduce((sum, it) => sum + amountOf(it.unit_price), 0);
 
   async function addItem() {
     if (!canEdit) return;
@@ -141,6 +153,10 @@ export default function TripPage() {
       supabase.from('items').update({ [field]: value }).eq('id', itemId)
         .then(() => { setTimeout(() => pendingIds.current.delete(itemId), 1000); });
     }, 500);
+  }
+
+  function updateAmount(itemId, value) {
+    debounceUpdate(itemId, 'unit_price', value === '' ? null : Number(value));
   }
 
   async function toggleDone(itemId, current) {
@@ -216,6 +232,7 @@ export default function TripPage() {
 
   const TABS = [
     ['list',     '📋', '목록'],
+    ['settlement', '💰', '정산'],
     ['settings', '⚙️', '설정'],
   ];
 
@@ -339,6 +356,75 @@ export default function TripPage() {
           </div>
         )}
 
+        {/* ── 정산 ── */}
+        {tab === 'settlement' && (
+          <div className="panel on">
+            <div className="settle-summary">
+              <div className="settle-total">
+                <div className="settle-label">전체 합계</div>
+                <div className="settle-value">{money.format(settlementTotal)}원</div>
+              </div>
+              <div className="settle-people">
+                {settlementByPerson.map(p => (
+                  <div key={p.id} className="settle-person">
+                    <span>{p.name}</span>
+                    <b>{money.format(p.total)}원</b>
+                  </div>
+                ))}
+                {unassignedSettlementTotal > 0 && (
+                  <div className="settle-person">
+                    <span>담당자 미지정</span>
+                    <b>{money.format(unassignedSettlementTotal)}원</b>
+                  </div>
+                )}
+                {settlementTotal === 0 && (
+                  <div className="settle-empty">입력된 금액이 없습니다.</div>
+                )}
+              </div>
+            </div>
+
+            <div className="tw settle-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th className="col-settle-name">항목명</th>
+                    <th className="col-settle-qty">수량</th>
+                    <th className="col-settle-person">담당자</th>
+                    <th className="col-settle-amount">금액</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.length === 0 && (
+                    <tr><td colSpan={4} className="emp"><div className="ei">💰</div><p>정산할 항목이 없어요</p></td></tr>
+                  )}
+                  {items.map(it => {
+                    const person = personById(it.person_id);
+                    return (
+                      <tr key={it.id}>
+                        <td><input className="ni" value={it.name} title={it.name} disabled={!canEdit}
+                          onChange={e => debounceUpdate(it.id, 'name', e.target.value)} /></td>
+                        <td><input className="nu" value={it.quantity || ''} disabled={!canEdit}
+                          onChange={e => debounceUpdate(it.id, 'quantity', e.target.value)} placeholder="수량" /></td>
+                        <td>
+                          <select className="ns" value={it.person_id || ''} disabled={!canEdit}
+                            onChange={e => debounceUpdate(it.id, 'person_id', e.target.value || null)}
+                            style={person ? { background: person.color + '22', color: person.color, fontWeight: 700 } : {}}>
+                            <option value="">-</option>
+                            {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                          </select>
+                        </td>
+                        <td><input className="nu money-input" type="number" min="0" inputMode="numeric"
+                          value={it.unit_price ?? ''} disabled={!canEdit}
+                          onChange={e => updateAmount(it.id, e.target.value)} placeholder="0" /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* ── 설정 ── */}
         {tab === 'settings' && (
           <div className="panel on" style={{ padding: '14px 14px 30px' }}>
@@ -414,7 +500,7 @@ export default function TripPage() {
       </nav>
 
       {/* ── FAB (모바일, 목록 탭) ── */}
-      {tab === 'list' && canEdit && (
+      {(tab === 'list' || tab === 'settlement') && canEdit && (
         <button className="fab" onClick={addItem} aria-label="항목 추가">+</button>
       )}
 
