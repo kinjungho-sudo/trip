@@ -85,6 +85,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 }
 .modal-confirm:hover{background:var(--blue-d)}
 .modal-confirm:disabled{background:var(--t3);box-shadow:none;cursor:not-allowed}
+.item-modal{max-height:88vh;overflow:auto}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.modal-wide{grid-column:1/-1}
+.panel-actionbar{padding:14px 14px 0;display:flex;justify-content:flex-end}
+.primary-action{border:none;background:var(--blue);color:#fff;border-radius:12px;padding:11px 15px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
+.primary-action:active{background:var(--blue-d)}
 
 /* ─────────────── TRIP HEADER ─────────────── */
 .hdr{
@@ -225,6 +231,8 @@ td{padding:3px 4px;vertical-align:middle}
 .settle-seg{display:flex;background:var(--white);border:1px solid var(--bd);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
 .settle-seg button{border:none;background:transparent;color:var(--t2);font-size:12px;font-weight:800;padding:10px 13px;cursor:pointer}
 .settle-seg button.on{background:var(--blue);color:#fff}
+.settle-actions{display:flex;align-items:center;gap:8px}
+.settle-add{border:none;background:var(--blue);color:#fff;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
 .settle-confirm{border:none;background:var(--t1);color:#fff;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
 .settle-summary{padding:14px;display:grid;grid-template-columns:1fr;gap:10px}
 .settle-total{background:var(--white);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh);padding:16px}

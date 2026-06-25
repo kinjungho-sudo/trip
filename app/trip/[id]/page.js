@@ -26,6 +26,15 @@ export default function TripPage() {
   const [showSummary, setShowSummary] = useState(false);
   const [settlementGroup, setSettlementGroup] = useState('person');
   const [showSettlementChart, setShowSettlementChart] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newItemForm, setNewItemForm] = useState({
+    name: '',
+    quantity: '',
+    person_id: '',
+    purchase_type: 'mart',
+    category_id: '',
+    unit_price: '',
+  });
   const debounceRefs = useRef({});
   const pendingIds = useRef(new Set());
   const hdrRef = useRef(null);
@@ -179,12 +188,43 @@ export default function TripPage() {
     },
   ].filter(row => row.total > 0);
 
-  async function addItem() {
+  function addItem() {
     if (!canEdit) return;
+    setShowAddModal(true);
+  }
+
+  function closeAddModal() {
+    setShowAddModal(false);
+    setNewItemForm({
+      name: '',
+      quantity: '',
+      person_id: '',
+      purchase_type: 'mart',
+      category_id: '',
+      unit_price: '',
+    });
+  }
+
+  function updateNewItemAmount(value) {
+    const digits = value.replace(/[^\d]/g, '');
+    setNewItemForm(f => ({ ...f, unit_price: digits }));
+  }
+
+  async function submitNewItem() {
+    if (!canEdit || !newItemForm.name.trim()) return;
     const { data } = await supabase.from('items').insert({
-      project_id: id, name: '새 항목', purchase_type: 'mart', is_done: false, sort_order: items.length,
+      project_id: id,
+      name: newItemForm.name.trim(),
+      quantity: newItemForm.quantity.trim() || null,
+      person_id: newItemForm.person_id || null,
+      purchase_type: newItemForm.purchase_type,
+      category_id: newItemForm.category_id || null,
+      unit_price: newItemForm.unit_price ? Number(newItemForm.unit_price) : null,
+      is_done: false,
+      sort_order: items.length,
     }).select().single();
     if (data) setItems(prev => [...prev, data]);
+    closeAddModal();
   }
 
   function updateItemLocal(itemId, field, value) {
@@ -331,6 +371,11 @@ export default function TripPage() {
         {/* ── 전체목록 ── */}
         {tab === 'list' && (
           <div className="panel on">
+            {canEdit && (
+              <div className="panel-actionbar">
+                <button className="primary-action" onClick={addItem}>+ 항목 추가</button>
+              </div>
+            )}
             <button className="sum-toggle" onClick={() => setShowSummary(s => !s)}>
               {showSummary ? '▲' : '▼'} 진행현황 · {done}/{total} ({pct}%)
             </button>
@@ -412,9 +457,12 @@ export default function TripPage() {
                 <button className={settlementGroup === 'person' ? 'on' : ''} onClick={() => setSettlementGroup('person')}>담당자별</button>
                 <button className={settlementGroup === 'category' ? 'on' : ''} onClick={() => setSettlementGroup('category')}>카테고리별</button>
               </div>
-              <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
-                정산 확인
-              </button>
+              <div className="settle-actions">
+                {canEdit && <button className="settle-add" onClick={addItem}>+ 항목 추가</button>}
+                <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
+                  정산 확인
+                </button>
+              </div>
             </div>
             <div className="settle-summary">
               <div className="settle-total">
@@ -512,6 +560,62 @@ export default function TripPage() {
                   </div>
                 </section>
               ))}
+            </div>
+          </div>
+        )}
+
+        {showAddModal && (
+          <div className="modal-overlay" onClick={closeAddModal}>
+            <div className="modal-box item-modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-handle" />
+              <div className="modal-title">항목 추가</div>
+              <div className="modal-field">
+                <label className="modal-label">항목명 *</label>
+                <input className="modal-input" autoFocus value={newItemForm.name}
+                  onChange={e => setNewItemForm(f => ({ ...f, name: e.target.value }))}
+                  placeholder="예: 생수" />
+              </div>
+              <div className="modal-grid">
+                <div className="modal-field">
+                  <label className="modal-label">수량</label>
+                  <input className="modal-input" value={newItemForm.quantity}
+                    onChange={e => setNewItemForm(f => ({ ...f, quantity: e.target.value }))}
+                    placeholder="예: 2개" />
+                </div>
+                <div className="modal-field">
+                  <label className="modal-label">금액</label>
+                  <input className="modal-input" type="text" inputMode="numeric" value={newItemForm.unit_price}
+                    onChange={e => updateNewItemAmount(e.target.value)}
+                    placeholder="0" />
+                </div>
+                <div className="modal-field">
+                  <label className="modal-label">담당자</label>
+                  <select className="modal-input" value={newItemForm.person_id}
+                    onChange={e => setNewItemForm(f => ({ ...f, person_id: e.target.value }))}>
+                    <option value="">-</option>
+                    {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </div>
+                <div className="modal-field">
+                  <label className="modal-label">구매처</label>
+                  <select className="modal-input" value={newItemForm.purchase_type}
+                    onChange={e => setNewItemForm(f => ({ ...f, purchase_type: e.target.value }))}>
+                    {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
+                  </select>
+                </div>
+                <div className="modal-field modal-wide">
+                  <label className="modal-label">카테고리</label>
+                  <select className="modal-input" value={newItemForm.category_id}
+                    onChange={e => setNewItemForm(f => ({ ...f, category_id: e.target.value }))}>
+                    <option value="">-</option>
+                    {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button className="modal-cancel" onClick={closeAddModal}>취소</button>
+                <button className="modal-confirm" onClick={submitNewItem} disabled={!newItemForm.name.trim()}>추가하기</button>
+              </div>
             </div>
           </div>
         )}
