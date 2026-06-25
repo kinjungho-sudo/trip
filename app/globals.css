@@ -88,6 +88,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .item-modal{max-height:88vh;overflow:auto}
 .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .modal-wide{grid-column:1/-1}
+.modal-seg{display:flex;background:var(--bg);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.modal-seg button{flex:1;border:none;background:transparent;color:var(--t2);font-size:13px;font-weight:800;padding:11px;cursor:pointer}
+.modal-seg button.on{background:var(--blue);color:#fff}
 .panel-actionbar{padding:14px 14px 0;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .primary-action{border:none;background:var(--blue);color:#fff;border-radius:12px;padding:11px 15px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
 .primary-action:active{background:var(--blue-d)}
@@ -235,7 +238,7 @@ td{padding:3px 4px;vertical-align:middle}
 .settle-seg{display:flex;background:var(--white);border:1px solid var(--bd);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
 .settle-seg button{border:none;background:transparent;color:var(--t2);font-size:12px;font-weight:800;padding:10px 13px;cursor:pointer}
 .settle-seg button.on{background:var(--blue);color:#fff}
-.settle-actions{display:flex;align-items:center;gap:8px}
+.settle-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .settle-add{border:none;background:var(--blue);color:#fff;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
 .settle-add:disabled{background:var(--t3);cursor:not-allowed;box-shadow:none}
 .settle-upload{background:var(--white);color:var(--t2);border:1px solid var(--bd)}

@@ -31,6 +31,7 @@ export default function TripPage() {
   const [receiptScanMessage, setReceiptScanMessage] = useState('');
   const [receiptScanError, setReceiptScanError] = useState('');
   const [newItemForm, setNewItemForm] = useState({
+    item_type: 'prep',
     name: '',
     quantity: '',
     person_id: '',
@@ -125,36 +126,41 @@ export default function TripPage() {
 
   function personById(pid) { return people.find(p => p.id === pid); }
   function catById(cid) { return categories.find(c => c.id === cid); }
+  const money = new Intl.NumberFormat('ko-KR');
+  const amountOf = value => Number(value) || 0;
+  const isExpenseItem = it => it.item_type === 'expense' || it.is_done === null || amountOf(it.unit_price) > 0;
+  const prepItems = items.filter(it => !isExpenseItem(it));
+  const expenseItems = items.filter(isExpenseItem);
 
-  const filteredItems = items.filter(it =>
+  const filteredItems = prepItems.filter(it =>
     (!filterPerson || it.person_id === filterPerson) &&
     (!filterCat || it.category_id === filterCat) &&
     (!filterPurchase || it.purchase_type === filterPurchase)
   );
 
 
-  const total = items.length;
-  const done = items.filter(i => i.is_done).length;
+  const total = prepItems.length;
+  const done = prepItems.filter(i => i.is_done).length;
   const pct = total ? Math.round(done / total * 100) : 0;
-  const money = new Intl.NumberFormat('ko-KR');
-  const amountOf = value => Number(value) || 0;
-  const settlementTotal = items.reduce((sum, it) => sum + amountOf(it.unit_price), 0);
+  const settlementTotal = expenseItems.reduce((sum, it) => sum + amountOf(it.unit_price), 0);
   const settlementByPerson = people.map(p => ({
     ...p,
-    total: items
+    total: expenseItems
       .filter(it => it.person_id === p.id)
       .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
   })).filter(p => p.total > 0);
   const unassignedSettlementTotal = items
+    .filter(isExpenseItem)
     .filter(it => !it.person_id)
     .reduce((sum, it) => sum + amountOf(it.unit_price), 0);
   const settlementByCategory = categories.map(c => ({
     ...c,
-    total: items
+    total: expenseItems
       .filter(it => it.category_id === c.id)
       .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
   })).filter(c => c.total > 0);
   const unassignedCategoryTotal = items
+    .filter(isExpenseItem)
     .filter(it => !it.category_id)
     .reduce((sum, it) => sum + amountOf(it.unit_price), 0);
   const groupedSettlementTotals = settlementGroup === 'category'
@@ -166,7 +172,7 @@ export default function TripPage() {
       ...settlementByPerson.map(p => ({ id: p.id, name: p.name, total: p.total })),
       ...(unassignedSettlementTotal > 0 ? [{ id: 'none', name: '담당자 미지정', total: unassignedSettlementTotal }] : []),
     ];
-  const sortedSettlementItems = [...items].sort((a, b) => {
+  const sortedSettlementItems = [...expenseItems].sort((a, b) => {
     const aKey = settlementGroup === 'category'
       ? (catById(a.category_id)?.name || 'zzz')
       : (personById(a.person_id)?.name || 'zzz');
@@ -179,27 +185,29 @@ export default function TripPage() {
     ...people.map(p => ({
       id: p.id,
       name: p.name,
-      total: items
+      total: expenseItems
         .filter(it => it.person_id === p.id)
         .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
-      items: items.filter(it => it.person_id === p.id && amountOf(it.unit_price) > 0),
+      items: expenseItems.filter(it => it.person_id === p.id && amountOf(it.unit_price) > 0),
     })),
     {
       id: 'none',
       name: '담당자 미지정',
       total: unassignedSettlementTotal,
-      items: items.filter(it => !it.person_id && amountOf(it.unit_price) > 0),
+      items: expenseItems.filter(it => !it.person_id && amountOf(it.unit_price) > 0),
     },
   ].filter(row => row.total > 0);
 
-  function addItem() {
+  function addItem(itemType = tab === 'settlement' ? 'expense' : 'prep') {
     if (!canEdit) return;
+    setNewItemForm(f => ({ ...f, item_type: itemType }));
     setShowAddModal(true);
   }
 
   function closeAddModal() {
     setShowAddModal(false);
     setNewItemForm({
+      item_type: 'prep',
       name: '',
       quantity: '',
       person_id: '',
@@ -216,6 +224,7 @@ export default function TripPage() {
 
   async function submitNewItem() {
     if (!canEdit || !newItemForm.name.trim()) return;
+    const isExpense = newItemForm.item_type === 'expense';
     const { data } = await supabase.from('items').insert({
       project_id: id,
       name: newItemForm.name.trim(),
@@ -223,9 +232,9 @@ export default function TripPage() {
       person_id: newItemForm.person_id || null,
       purchase_type: newItemForm.purchase_type,
       category_id: newItemForm.category_id || null,
-      unit_price: newItemForm.unit_price ? Number(newItemForm.unit_price) : null,
-      is_done: false,
-      sort_order: items.length,
+      unit_price: isExpense && newItemForm.unit_price ? Number(newItemForm.unit_price) : null,
+      is_done: isExpense ? null : false,
+      sort_order: isExpense ? expenseItems.length : prepItems.length,
     }).select().single();
     if (data) setItems(prev => [...prev, data]);
     closeAddModal();
@@ -261,8 +270,8 @@ export default function TripPage() {
         quantity: item.quantity || null,
         purchase_type: 'mart',
         unit_price: Number.isFinite(item.unit_price) ? item.unit_price : null,
-        is_done: false,
-        sort_order: items.length + index,
+        is_done: null,
+        sort_order: expenseItems.length + index,
       }));
 
       const { data, error } = await supabase.from('items').insert(rows).select();
@@ -428,7 +437,7 @@ export default function TripPage() {
                 <button className="secondary-action" onClick={openReceiptPicker} disabled={isScanningReceipt}>
                   {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
                 </button>
-                <button className="primary-action" onClick={addItem}>+ 항목 추가</button>
+                <button className="primary-action" onClick={() => addItem('prep')}>+ 준비 항목 추가</button>
               </div>
             )}
             {(receiptScanMessage || receiptScanError) && (
@@ -523,7 +532,7 @@ export default function TripPage() {
                     <button className="settle-add settle-upload" onClick={openReceiptPicker} disabled={isScanningReceipt}>
                       {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
                     </button>
-                    <button className="settle-add" onClick={addItem}>+ 항목 추가</button>
+                    <button className="settle-add" onClick={() => addItem('expense')}>+ 정산 항목 추가</button>
                   </>
                 )}
                 <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
@@ -641,6 +650,16 @@ export default function TripPage() {
             <div className="modal-box item-modal" onClick={e => e.stopPropagation()}>
               <div className="modal-handle" />
               <div className="modal-title">항목 추가</div>
+              <div className="modal-seg">
+                <button className={newItemForm.item_type === 'prep' ? 'on' : ''}
+                  onClick={() => setNewItemForm(f => ({ ...f, item_type: 'prep' }))}>
+                  준비 항목
+                </button>
+                <button className={newItemForm.item_type === 'expense' ? 'on' : ''}
+                  onClick={() => setNewItemForm(f => ({ ...f, item_type: 'expense' }))}>
+                  정산 항목
+                </button>
+              </div>
               <div className="modal-field">
                 <label className="modal-label">항목명 *</label>
                 <input className="modal-input" autoFocus value={newItemForm.name}
@@ -654,12 +673,14 @@ export default function TripPage() {
                     onChange={e => setNewItemForm(f => ({ ...f, quantity: e.target.value }))}
                     placeholder="예: 2개" />
                 </div>
-                <div className="modal-field">
-                  <label className="modal-label">금액</label>
-                  <input className="modal-input" type="text" inputMode="numeric" value={newItemForm.unit_price}
-                    onChange={e => updateNewItemAmount(e.target.value)}
-                    placeholder="0" />
-                </div>
+                {newItemForm.item_type === 'expense' && (
+                  <div className="modal-field">
+                    <label className="modal-label">금액</label>
+                    <input className="modal-input" type="text" inputMode="numeric" value={newItemForm.unit_price}
+                      onChange={e => updateNewItemAmount(e.target.value)}
+                      placeholder="0" />
+                  </div>
+                )}
                 <div className="modal-field">
                   <label className="modal-label">담당자</label>
                   <select className="modal-input" value={newItemForm.person_id}
@@ -768,7 +789,7 @@ export default function TripPage() {
 
       {/* ── FAB (모바일, 목록 탭) ── */}
       {(tab === 'list' || tab === 'settlement') && canEdit && (
-        <button className="fab" onClick={addItem} aria-label="항목 추가">+</button>
+        <button className="fab" onClick={() => addItem()} aria-label="항목 추가">+</button>
       )}
 
       <input
