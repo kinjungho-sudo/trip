@@ -71,6 +71,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
   background:var(--bg);transition:border-color .14s;
 }
 .modal-input:focus{border-color:var(--blue);background:var(--white)}
+.modal-error{font-size:12px;font-weight:800;color:var(--red);margin-top:8px}
 .modal-actions{display:flex;gap:10px;margin-top:24px}
 .modal-cancel{
   flex:1;background:var(--bg);border:1.5px solid var(--bd);
@@ -143,6 +144,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
   -webkit-appearance:none;appearance:none;text-align:center;cursor:pointer;
 }
 .hdr-fsel option{background:#1e3a8a;color:#fff}
+.hdr-search{position:relative;margin-top:8px}
+.hdr-search input{
+  width:100%;border:1px solid rgba(255,255,255,.25);border-radius:10px;
+  background:rgba(255,255,255,.15);color:#fff;padding:10px 36px 10px 12px;
+  outline:none;font-size:13px;font-weight:700;
+}
+.hdr-search input::placeholder{color:rgba(255,255,255,.68)}
+.hdr-search input:focus{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.55)}
+.hdr-search button{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:26px;height:26px;border:none;border-radius:50%;
+  background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:1;cursor:pointer;
+}
 
 /* ─────────────── TOP TABS (desktop) ─────────────── */
 .tabs{
@@ -286,14 +300,14 @@ td{padding:3px 4px;vertical-align:middle}
 
 /* ─────────────── FAB ─────────────── */
 .fab{
-  position:fixed;right:20px;bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  position:fixed;right:18px;top:50%;transform:translateY(-50%);
   width:56px;height:56px;background:var(--blue);color:#fff;
   border:none;border-radius:50%;font-size:28px;cursor:pointer;
   box-shadow:0 4px 22px rgba(79,110,247,.5);
   display:flex;align-items:center;justify-content:center;
   transition:transform .14s,box-shadow .14s;z-index:50;
 }
-.fab:active{transform:scale(.9)}
+.fab:active{transform:translateY(-50%) scale(.9)}
 
 /* ─────────────── ACCORDION ─────────────── */
 .sec{margin:0 14px 14px}

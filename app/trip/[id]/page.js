@@ -19,6 +19,7 @@ export default function TripPage() {
   const [filterPerson, setFilterPerson] = useState('');
   const [filterCat, setFilterCat] = useState('');
   const [filterPurchase, setFilterPurchase] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [canEdit, setCanEdit] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [copied, setCopied] = useState('');
@@ -31,6 +32,7 @@ export default function TripPage() {
   const [receiptScanMessage, setReceiptScanMessage] = useState('');
   const [receiptScanError, setReceiptScanError] = useState('');
   const [receiptBatches, setReceiptBatches] = useState([]);
+  const [newItemError, setNewItemError] = useState('');
   const [newItemForm, setNewItemForm] = useState({
     item_type: 'prep',
     name: '',
@@ -142,12 +144,24 @@ export default function TripPage() {
   const isExpenseItem = it => it.item_type === 'expense' || it.is_done === null || amountOf(it.unit_price) > 0;
   const prepItems = items.filter(it => !isExpenseItem(it));
   const expenseItems = items.filter(isExpenseItem);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
 
-  const filteredItems = prepItems.filter(it =>
-    (!filterPerson || it.person_id === filterPerson) &&
-    (!filterCat || it.category_id === filterCat) &&
-    (!filterPurchase || it.purchase_type === filterPurchase)
-  );
+  const filteredItems = prepItems.filter(it => {
+    const person = personById(it.person_id);
+    const category = catById(it.category_id);
+    const searchText = [
+      it.name,
+      it.quantity,
+      person?.name,
+      category?.name,
+      PURCHASE_LABELS[it.purchase_type],
+    ].filter(Boolean).join(' ').toLowerCase();
+
+    return (!filterPerson || it.person_id === filterPerson) &&
+      (!filterCat || it.category_id === filterCat) &&
+      (!filterPurchase || it.purchase_type === filterPurchase) &&
+      (!normalizedSearch || searchText.includes(normalizedSearch));
+  });
 
 
   const total = prepItems.length;
@@ -211,12 +225,14 @@ export default function TripPage() {
 
   function addItem(itemType = tab === 'settlement' ? 'expense' : 'prep') {
     if (!canEdit) return;
+    setNewItemError('');
     setNewItemForm(f => ({ ...f, item_type: itemType }));
     setShowAddModal(true);
   }
 
   function closeAddModal() {
     setShowAddModal(false);
+    setNewItemError('');
     setNewItemForm({
       item_type: 'prep',
       name: '',
@@ -241,11 +257,20 @@ export default function TripPage() {
   }
 
   async function submitNewItem() {
-    if (!canEdit || !newItemForm.name.trim()) return;
+    const itemName = newItemForm.name.trim();
+    if (!canEdit || !itemName) return;
     const isExpense = newItemForm.item_type === 'expense';
+    const hasDuplicate = items.some(it =>
+      it.name?.trim() === itemName &&
+      (isExpense ? isExpenseItem(it) : !isExpenseItem(it))
+    );
+    if (hasDuplicate) {
+      setNewItemError('중복되는 항목입니다.');
+      return;
+    }
     const { data } = await supabase.from('items').insert({
       project_id: id,
-      name: newItemForm.name.trim(),
+      name: itemName,
       quantity: newItemForm.quantity.trim() || null,
       person_id: newItemForm.person_id || null,
       purchase_type: newItemForm.purchase_type,
@@ -460,6 +485,17 @@ export default function TripPage() {
               <option value="">전체 담당자</option>
               {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+          </div>
+          <div className="hdr-search">
+            <input
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="품목 검색"
+              aria-label="품목 검색"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="검색어 지우기">×</button>
+            )}
           </div>
         </div>
       </div>
@@ -722,20 +758,30 @@ export default function TripPage() {
               <div className="modal-title">항목 추가</div>
               <div className="modal-seg">
                 <button className={newItemForm.item_type === 'prep' ? 'on' : ''}
-                  onClick={() => setNewItemForm(f => ({ ...f, item_type: 'prep' }))}>
+                  onClick={() => {
+                    setNewItemError('');
+                    setNewItemForm(f => ({ ...f, item_type: 'prep' }));
+                  }}>
                   준비 항목
                 </button>
                 <button className={newItemForm.item_type === 'expense' ? 'on' : ''}
-                  onClick={() => setNewItemForm(f => ({ ...f, item_type: 'expense' }))}>
+                  onClick={() => {
+                    setNewItemError('');
+                    setNewItemForm(f => ({ ...f, item_type: 'expense' }));
+                  }}>
                   정산 항목
                 </button>
               </div>
               <div className="modal-field">
                 <label className="modal-label">항목명 *</label>
                 <input className="modal-input" autoFocus value={newItemForm.name}
-                  onChange={e => setNewItemForm(f => ({ ...f, name: e.target.value }))}
+                  onChange={e => {
+                    setNewItemError('');
+                    setNewItemForm(f => ({ ...f, name: e.target.value }));
+                  }}
                   placeholder="예: 생수" />
               </div>
+              {newItemError && <div className="modal-error">{newItemError}</div>}
               <div className="modal-grid">
                 <div className="modal-field">
                   <label className="modal-label">수량</label>
