@@ -221,6 +221,11 @@ td{padding:3px 4px;vertical-align:middle}
 .money-input{text-align:right;font-weight:700;color:var(--blue)}
 
 /* ─────────────── SETTLEMENT ─────────────── */
+.settle-controls{padding:14px 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.settle-seg{display:flex;background:var(--white);border:1px solid var(--bd);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
+.settle-seg button{border:none;background:transparent;color:var(--t2);font-size:12px;font-weight:800;padding:10px 13px;cursor:pointer}
+.settle-seg button.on{background:var(--blue);color:#fff}
+.settle-confirm{border:none;background:var(--t1);color:#fff;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:var(--sh)}
 .settle-summary{padding:14px;display:grid;grid-template-columns:1fr;gap:10px}
 .settle-total{background:var(--white);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh);padding:16px}
 .settle-label{font-size:12px;font-weight:700;color:var(--t2);margin-bottom:6px}
@@ -232,6 +237,19 @@ td{padding:3px 4px;vertical-align:middle}
 .settle-person b{color:var(--t1);font-size:14px;white-space:nowrap}
 .settle-empty{padding:14px;color:var(--t3);font-size:13px;font-weight:600;text-align:center}
 .settle-table-wrap{padding-top:0}
+.settle-chart{margin:0 14px 14px;background:var(--white);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh);overflow:hidden}
+.settle-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid var(--bd2)}
+.settle-chart-head span{font-size:14px;font-weight:800;color:var(--t1)}
+.settle-chart-head b{font-size:15px;color:var(--blue);white-space:nowrap}
+.settle-chart-row{padding:13px 16px;border-bottom:1px solid var(--bd2)}
+.settle-chart-row:last-child{border-bottom:none}
+.settle-chart-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.settle-chart-top strong{font-size:13px;color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settle-chart-top b{font-size:13px;color:var(--t1);white-space:nowrap}
+.settle-bar{height:7px;background:var(--bd2);border-radius:999px;overflow:hidden}
+.settle-bar span{display:block;height:100%;background:var(--blue);border-radius:999px}
+.settle-chart-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.settle-chart-items span{background:var(--blue-l);color:var(--blue-d);font-size:11px;font-weight:700;padding:5px 8px;border-radius:999px}
 
 /* ─────────────── FAB ─────────────── */
 .fab{

@@ -24,6 +24,8 @@ export default function TripPage() {
   const [copied, setCopied] = useState('');
   const [loading, setLoading] = useState(true);
   const [showSummary, setShowSummary] = useState(false);
+  const [settlementGroup, setSettlementGroup] = useState('person');
+  const [showSettlementChart, setShowSettlementChart] = useState(false);
   const debounceRefs = useRef({});
   const pendingIds = useRef(new Set());
   const hdrRef = useRef(null);
@@ -133,6 +135,49 @@ export default function TripPage() {
   const unassignedSettlementTotal = items
     .filter(it => !it.person_id)
     .reduce((sum, it) => sum + amountOf(it.unit_price), 0);
+  const settlementByCategory = categories.map(c => ({
+    ...c,
+    total: items
+      .filter(it => it.category_id === c.id)
+      .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
+  })).filter(c => c.total > 0);
+  const unassignedCategoryTotal = items
+    .filter(it => !it.category_id)
+    .reduce((sum, it) => sum + amountOf(it.unit_price), 0);
+  const groupedSettlementTotals = settlementGroup === 'category'
+    ? [
+      ...settlementByCategory.map(c => ({ id: c.id, name: c.name, total: c.total })),
+      ...(unassignedCategoryTotal > 0 ? [{ id: 'none', name: '카테고리 미지정', total: unassignedCategoryTotal }] : []),
+    ]
+    : [
+      ...settlementByPerson.map(p => ({ id: p.id, name: p.name, total: p.total })),
+      ...(unassignedSettlementTotal > 0 ? [{ id: 'none', name: '담당자 미지정', total: unassignedSettlementTotal }] : []),
+    ];
+  const sortedSettlementItems = [...items].sort((a, b) => {
+    const aKey = settlementGroup === 'category'
+      ? (catById(a.category_id)?.name || 'zzz')
+      : (personById(a.person_id)?.name || 'zzz');
+    const bKey = settlementGroup === 'category'
+      ? (catById(b.category_id)?.name || 'zzz')
+      : (personById(b.person_id)?.name || 'zzz');
+    return aKey.localeCompare(bKey, 'ko') || (a.sort_order ?? 0) - (b.sort_order ?? 0);
+  });
+  const settlementChartRows = [
+    ...people.map(p => ({
+      id: p.id,
+      name: p.name,
+      total: items
+        .filter(it => it.person_id === p.id)
+        .reduce((sum, it) => sum + amountOf(it.unit_price), 0),
+      items: items.filter(it => it.person_id === p.id && amountOf(it.unit_price) > 0),
+    })),
+    {
+      id: 'none',
+      name: '담당자 미지정',
+      total: unassignedSettlementTotal,
+      items: items.filter(it => !it.person_id && amountOf(it.unit_price) > 0),
+    },
+  ].filter(row => row.total > 0);
 
   async function addItem() {
     if (!canEdit) return;
@@ -361,29 +406,60 @@ export default function TripPage() {
         {/* ── 정산 ── */}
         {tab === 'settlement' && (
           <div className="panel on">
+            <div className="settle-controls">
+              <div className="settle-seg">
+                <button className={settlementGroup === 'person' ? 'on' : ''} onClick={() => setSettlementGroup('person')}>담당자별</button>
+                <button className={settlementGroup === 'category' ? 'on' : ''} onClick={() => setSettlementGroup('category')}>카테고리별</button>
+              </div>
+              <button className="settle-confirm" onClick={() => setShowSettlementChart(s => !s)}>
+                {showSettlementChart ? '정산표 접기' : '정산 확인'}
+              </button>
+            </div>
             <div className="settle-summary">
               <div className="settle-total">
                 <div className="settle-label">전체 합계</div>
                 <div className="settle-value">{money.format(settlementTotal)}원</div>
               </div>
               <div className="settle-people">
-                {settlementByPerson.map(p => (
-                  <div key={p.id} className="settle-person">
-                    <span>{p.name}</span>
-                    <b>{money.format(p.total)}원</b>
+                {groupedSettlementTotals.map(row => (
+                  <div key={row.id} className="settle-person">
+                    <span>{row.name}</span>
+                    <b>{money.format(row.total)}원</b>
                   </div>
                 ))}
-                {unassignedSettlementTotal > 0 && (
-                  <div className="settle-person">
-                    <span>담당자 미지정</span>
-                    <b>{money.format(unassignedSettlementTotal)}원</b>
-                  </div>
-                )}
                 {settlementTotal === 0 && (
                   <div className="settle-empty">입력된 금액이 없습니다.</div>
                 )}
               </div>
             </div>
+
+            {showSettlementChart && (
+              <div className="settle-chart">
+                <div className="settle-chart-head">
+                  <span>종합 정산표</span>
+                  <b>{money.format(settlementTotal)}원</b>
+                </div>
+                {settlementChartRows.length === 0 && (
+                  <div className="settle-empty">정산할 금액이 없습니다.</div>
+                )}
+                {settlementChartRows.map(row => (
+                  <div key={row.id} className="settle-chart-row">
+                    <div className="settle-chart-top">
+                      <strong>{row.name}</strong>
+                      <b>{money.format(row.total)}원</b>
+                    </div>
+                    <div className="settle-bar">
+                      <span style={{ width: `${settlementTotal ? Math.max(4, Math.round(row.total / settlementTotal * 100)) : 0}%` }} />
+                    </div>
+                    <div className="settle-chart-items">
+                      {row.items.map(it => (
+                        <span key={it.id}>{it.name} {money.format(amountOf(it.unit_price))}원</span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="tw settle-table-wrap">
               <table>
@@ -396,10 +472,10 @@ export default function TripPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.length === 0 && (
+                  {sortedSettlementItems.length === 0 && (
                     <tr><td colSpan={4} className="emp"><div className="ei">💰</div><p>정산할 항목이 없어요</p></td></tr>
                   )}
-                  {items.map(it => {
+                  {sortedSettlementItems.map(it => {
                     const person = personById(it.person_id);
                     return (
                       <tr key={it.id}>
