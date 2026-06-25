@@ -12,6 +12,9 @@
 # vercel
 .vercel
 
+# local build tools
+/.tools/
+
 # scripts (일회성, 키 포함 가능성)
 /scripts/
 

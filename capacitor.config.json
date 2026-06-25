@@ -1,0 +1,9 @@
+{
+  "appId": "com.tripmate.app",
+  "appName": "TripMate",
+  "webDir": "public",
+  "server": {
+    "url": "https://trip1-lac.vercel.app",
+    "cleartext": false
+  }
+}
