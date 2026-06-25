@@ -98,6 +98,15 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 .secondary-action:disabled{color:var(--t3);cursor:not-allowed}
 .scan-status{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:800;border:1px solid #bbf7d0}
 .scan-error{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.receipt-list{margin:12px 14px 0;background:var(--white);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.receipt-list-title{padding:12px 14px;background:#f8faff;color:var(--t2);font-size:12px;font-weight:800;border-bottom:1px solid var(--bd)}
+.receipt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--bd2)}
+.receipt-row:last-child{border-bottom:none}
+.receipt-info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.receipt-info strong{font-size:13px;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.receipt-info span{font-size:12px;color:var(--t3);font-weight:700}
+.receipt-row button{border:1px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:10px;padding:8px 11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.receipt-row button:disabled{border-color:var(--bd);background:var(--bg);color:var(--t3);cursor:not-allowed}
 
 /* ─────────────── TRIP HEADER ─────────────── */
 .hdr{

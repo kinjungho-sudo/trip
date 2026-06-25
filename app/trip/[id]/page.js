@@ -30,6 +30,7 @@ export default function TripPage() {
   const [isScanningReceipt, setIsScanningReceipt] = useState(false);
   const [receiptScanMessage, setReceiptScanMessage] = useState('');
   const [receiptScanError, setReceiptScanError] = useState('');
+  const [receiptBatches, setReceiptBatches] = useState([]);
   const [newItemForm, setNewItemForm] = useState({
     item_type: 'prep',
     name: '',
@@ -123,6 +124,16 @@ export default function TripPage() {
       .subscribe();
     return () => supabase.removeChannel(channel);
   }, [id, loadAll]);
+
+  useEffect(() => {
+    if (!id || typeof window === 'undefined') return;
+    const saved = localStorage.getItem(`receipt_batches_${id}`);
+    try {
+      setReceiptBatches(saved ? JSON.parse(saved) : []);
+    } catch {
+      setReceiptBatches([]);
+    }
+  }, [id]);
 
   function personById(pid) { return people.find(p => p.id === pid); }
   function catById(cid) { return categories.find(c => c.id === cid); }
@@ -222,6 +233,13 @@ export default function TripPage() {
     setNewItemForm(f => ({ ...f, unit_price: digits }));
   }
 
+  function saveReceiptBatches(next) {
+    setReceiptBatches(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`receipt_batches_${id}`, JSON.stringify(next));
+    }
+  }
+
   async function submitNewItem() {
     if (!canEdit || !newItemForm.name.trim()) return;
     const isExpense = newItemForm.item_type === 'expense';
@@ -249,6 +267,13 @@ export default function TripPage() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !canEdit) return;
+    const sameFileBatch = receiptBatches.find(batch =>
+      batch.fileName === file.name && batch.itemIds.some(itemId => items.some(it => it.id === itemId))
+    );
+    if (sameFileBatch) {
+      const ok = window.confirm('같은 이름의 영수증이 이미 업로드되어 있습니다. 그래도 다시 스캔할까요?');
+      if (!ok) return;
+    }
 
     setIsScanningReceipt(true);
     setReceiptScanError('');
@@ -278,6 +303,15 @@ export default function TripPage() {
       if (error) throw error;
       if (data) {
         setItems(prev => [...prev, ...data.filter(row => !prev.some(it => it.id === row.id))]);
+        const batch = {
+          id: crypto.randomUUID(),
+          fileName: file.name || '영수증',
+          itemIds: data.map(row => row.id),
+          count: data.length,
+          total: data.reduce((sum, row) => sum + amountOf(row.unit_price), 0),
+          createdAt: new Date().toISOString(),
+        };
+        saveReceiptBatches([batch, ...receiptBatches]);
       }
       setReceiptScanMessage(`${data?.length || 0}개 항목을 추가했어요.`);
       setTimeout(() => setReceiptScanMessage(''), 3000);
@@ -286,6 +320,21 @@ export default function TripPage() {
     } finally {
       setIsScanningReceipt(false);
     }
+  }
+
+  async function deleteReceiptBatch(batch) {
+    if (!canEdit || !batch?.itemIds?.length) return;
+    const ok = window.confirm(`${batch.fileName} 영수증에서 추가된 ${batch.count}개 항목을 삭제할까요?`);
+    if (!ok) return;
+    const { error } = await supabase.from('items').delete().in('id', batch.itemIds);
+    if (error) {
+      setReceiptScanError(error.message || '영수증 항목 삭제에 실패했습니다.');
+      return;
+    }
+    setItems(prev => prev.filter(it => !batch.itemIds.includes(it.id)));
+    saveReceiptBatches(receiptBatches.filter(row => row.id !== batch.id));
+    setReceiptScanMessage(`${batch.fileName} 영수증 항목을 삭제했어요.`);
+    setTimeout(() => setReceiptScanMessage(''), 3000);
   }
 
   function updateItemLocal(itemId, field, value) {
@@ -543,6 +592,27 @@ export default function TripPage() {
             {(receiptScanMessage || receiptScanError) && (
               <div className={receiptScanError ? 'scan-status scan-error' : 'scan-status'}>
                 {receiptScanError || receiptScanMessage}
+              </div>
+            )}
+            {receiptBatches.length > 0 && (
+              <div className="receipt-list">
+                <div className="receipt-list-title">업로드한 영수증</div>
+                {receiptBatches.map(batch => {
+                  const activeCount = batch.itemIds.filter(itemId => items.some(it => it.id === itemId)).length;
+                  return (
+                    <div key={batch.id} className="receipt-row">
+                      <div className="receipt-info">
+                        <strong>{batch.fileName}</strong>
+                        <span>{activeCount}/{batch.count}개 · {money.format(batch.total)}원</span>
+                      </div>
+                      {canEdit && (
+                        <button onClick={() => deleteReceiptBatch(batch)} disabled={activeCount === 0}>
+                          제외
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className="settle-summary">
