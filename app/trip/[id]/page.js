@@ -27,6 +27,9 @@ export default function TripPage() {
   const [settlementGroup, setSettlementGroup] = useState('person');
   const [showSettlementChart, setShowSettlementChart] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [receiptScanMessage, setReceiptScanMessage] = useState('');
+  const [receiptScanError, setReceiptScanError] = useState('');
   const [newItemForm, setNewItemForm] = useState({
     name: '',
     quantity: '',
@@ -37,6 +40,7 @@ export default function TripPage() {
   });
   const debounceRefs = useRef({});
   const pendingIds = useRef(new Set());
+  const receiptInputRef = useRef(null);
   const hdrRef = useRef(null);
 
   useEffect(() => {
@@ -227,6 +231,54 @@ export default function TripPage() {
     closeAddModal();
   }
 
+  function openReceiptPicker() {
+    if (!canEdit || isScanningReceipt) return;
+    receiptInputRef.current?.click();
+  }
+
+  async function scanReceipt(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !canEdit) return;
+
+    setIsScanningReceipt(true);
+    setReceiptScanError('');
+    setReceiptScanMessage('');
+
+    try {
+      const formData = new FormData();
+      formData.append('receipt', file);
+      const scanRes = await fetch('/api/receipt-scan', { method: 'POST', body: formData });
+      const scanData = await scanRes.json();
+      if (!scanRes.ok) throw new Error(scanData.error || '영수증 스캔에 실패했습니다.');
+
+      const scannedItems = (scanData.items || []).filter(item => item.name);
+      if (scannedItems.length === 0) throw new Error('영수증에서 추가할 항목을 찾지 못했습니다.');
+
+      const rows = scannedItems.map((item, index) => ({
+        project_id: id,
+        name: item.name,
+        quantity: item.quantity || null,
+        purchase_type: 'mart',
+        unit_price: Number.isFinite(item.unit_price) ? item.unit_price : null,
+        is_done: false,
+        sort_order: items.length + index,
+      }));
+
+      const { data, error } = await supabase.from('items').insert(rows).select();
+      if (error) throw error;
+      if (data) {
+        setItems(prev => [...prev, ...data.filter(row => !prev.some(it => it.id === row.id))]);
+      }
+      setReceiptScanMessage(`${data?.length || 0}개 항목을 추가했어요.`);
+      setTimeout(() => setReceiptScanMessage(''), 3000);
+    } catch (err) {
+      setReceiptScanError(err.message || '영수증 스캔에 실패했습니다.');
+    } finally {
+      setIsScanningReceipt(false);
+    }
+  }
+
   function updateItemLocal(itemId, field, value) {
     setItems(prev => prev.map(it => it.id === itemId ? { ...it, [field]: value } : it));
   }
@@ -373,7 +425,15 @@ export default function TripPage() {
           <div className="panel on">
             {canEdit && (
               <div className="panel-actionbar">
+                <button className="secondary-action" onClick={openReceiptPicker} disabled={isScanningReceipt}>
+                  {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
+                </button>
                 <button className="primary-action" onClick={addItem}>+ 항목 추가</button>
+              </div>
+            )}
+            {(receiptScanMessage || receiptScanError) && (
+              <div className={receiptScanError ? 'scan-status scan-error' : 'scan-status'}>
+                {receiptScanError || receiptScanMessage}
               </div>
             )}
             <button className="sum-toggle" onClick={() => setShowSummary(s => !s)}>
@@ -458,12 +518,24 @@ export default function TripPage() {
                 <button className={settlementGroup === 'category' ? 'on' : ''} onClick={() => setSettlementGroup('category')}>카테고리별</button>
               </div>
               <div className="settle-actions">
-                {canEdit && <button className="settle-add" onClick={addItem}>+ 항목 추가</button>}
+                {canEdit && (
+                  <>
+                    <button className="settle-add settle-upload" onClick={openReceiptPicker} disabled={isScanningReceipt}>
+                      {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
+                    </button>
+                    <button className="settle-add" onClick={addItem}>+ 항목 추가</button>
+                  </>
+                )}
                 <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
                   정산 확인
                 </button>
               </div>
             </div>
+            {(receiptScanMessage || receiptScanError) && (
+              <div className={receiptScanError ? 'scan-status scan-error' : 'scan-status'}>
+                {receiptScanError || receiptScanMessage}
+              </div>
+            )}
             <div className="settle-summary">
               <div className="settle-total">
                 <div className="settle-label">전체 합계</div>
@@ -698,6 +770,14 @@ export default function TripPage() {
       {(tab === 'list' || tab === 'settlement') && canEdit && (
         <button className="fab" onClick={addItem} aria-label="항목 추가">+</button>
       )}
+
+      <input
+        ref={receiptInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={scanReceipt}
+        style={{ display: 'none' }}
+      />
 
       {/* ── 공유 모달 ── */}
       {showShare && (
