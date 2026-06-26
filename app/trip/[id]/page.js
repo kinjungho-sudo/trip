@@ -15,6 +15,7 @@ export default function TripPage() {
   const [people, setPeople] = useState([]);
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
+  const [personalItems, setPersonalItems] = useState([]);
   const [tab, setTab] = useState('list');
   const [filterPerson, setFilterPerson] = useState('');
   const [filterCat, setFilterCat] = useState('');
@@ -149,6 +150,16 @@ export default function TripPage() {
     }
   }, [id]);
 
+  useEffect(() => {
+    if (!id || typeof window === 'undefined') return;
+    const saved = localStorage.getItem(`personal_items_${id}`);
+    try {
+      setPersonalItems(saved ? JSON.parse(saved) : []);
+    } catch {
+      setPersonalItems([]);
+    }
+  }, [id]);
+
   function personById(pid) { return people.find(p => p.id === pid); }
   function catById(cid) { return categories.find(c => c.id === cid); }
   const money = new Intl.NumberFormat('ko-KR');
@@ -175,6 +186,17 @@ export default function TripPage() {
       (!normalizedSearch || searchText.includes(normalizedSearch));
   });
 
+  const filteredPersonalItems = personalItems.filter(it => {
+    const category = catById(it.category_id);
+    const searchText = [
+      it.name,
+      it.quantity,
+      category?.name,
+    ].filter(Boolean).join(' ').toLowerCase();
+
+    return (!filterCat || it.category_id === filterCat) &&
+      (!normalizedSearch || searchText.includes(normalizedSearch));
+  });
 
   const total = prepItems.length;
   const done = prepItems.filter(i => i.is_done).length;
@@ -236,7 +258,7 @@ export default function TripPage() {
   ].filter(row => row.total > 0);
 
   function addItem(itemType = tab === 'settlement' ? 'expense' : 'prep') {
-    if (!canEdit) return;
+    if (itemType !== 'personal' && !canEdit) return;
     setNewItemError('');
     setNewItemForm(f => ({ ...f, item_type: itemType }));
     setShowAddModal(true);
@@ -315,10 +337,38 @@ export default function TripPage() {
     }
   }
 
+  function savePersonalItems(next) {
+    setPersonalItems(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`personal_items_${id}`, JSON.stringify(next));
+    }
+  }
+
   async function submitNewItem() {
     const itemName = newItemForm.name.trim();
-    if (!canEdit || !itemName) return;
+    if (!itemName) return;
+    const isPersonal = newItemForm.item_type === 'personal';
     const isExpense = newItemForm.item_type === 'expense';
+    if (!isPersonal && !canEdit) return;
+    if (isPersonal) {
+      const hasDuplicate = personalItems.some(it => it.name?.trim() === itemName);
+      if (hasDuplicate) {
+        setNewItemError('중복되는 항목입니다.');
+        return;
+      }
+      const item = {
+        id: crypto.randomUUID(),
+        name: itemName,
+        quantity: newItemForm.quantity.trim() || '',
+        category_id: newItemForm.category_id || '',
+        is_done: false,
+        createdAt: new Date().toISOString(),
+      };
+      savePersonalItems([item, ...personalItems]);
+      addActivityLog('추가', item.name, '개인 준비 항목을 추가했습니다.');
+      closeAddModal();
+      return;
+    }
     const hasDuplicate = items.some(it =>
       it.name?.trim() === itemName &&
       (isExpense ? isExpenseItem(it) : !isExpenseItem(it))
@@ -343,6 +393,28 @@ export default function TripPage() {
       addActivityLog('추가', data.name, isExpense ? '정산 항목을 추가했습니다.' : '준비 항목을 추가했습니다.');
     }
     closeAddModal();
+  }
+
+  function updatePersonalItem(itemId, field, value) {
+    savePersonalItems(personalItems.map(it => it.id === itemId ? { ...it, [field]: value } : it));
+  }
+
+  function togglePersonalDone(itemId, current) {
+    const item = personalItems.find(it => it.id === itemId);
+    updatePersonalItem(itemId, 'is_done', !current);
+    addActivityLog('편집', item?.name || '개인 항목', !current ? '개인 항목을 완료로 표시했습니다.' : '개인 항목을 미완료로 되돌렸습니다.');
+  }
+
+  function deletePersonalItem(itemId) {
+    const item = personalItems.find(it => it.id === itemId);
+    requestDeleteConfirm({
+      title: '개인 항목 삭제',
+      message: `${item?.name || '이 개인 항목'}을 삭제할까요?`,
+      onConfirm: async () => {
+        savePersonalItems(personalItems.filter(it => it.id !== itemId));
+        addActivityLog('삭제', item?.name || '개인 항목', '개인 준비 항목을 삭제했습니다.');
+      },
+    });
   }
 
   function openReceiptPicker() {
@@ -573,6 +645,7 @@ export default function TripPage() {
 
   const TABS = [
     ['list',     '📋', '목록'],
+    ['personal', '👤', '개인'],
     ['settlement', '💰', '정산'],
     ['settings', '⚙️', '설정'],
   ];
@@ -716,6 +789,51 @@ export default function TripPage() {
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ── 개인 목록 ── */}
+        {tab === 'personal' && (
+          <div className="panel on">
+            <div className="panel-actionbar personal-actionbar">
+              <div className="personal-note">이 목록은 현재 디바이스에만 저장됩니다.</div>
+              <button className="primary-action" onClick={() => addItem('personal')}>개인 항목 추가</button>
+            </div>
+            <div className="tw">
+              <table>
+                <thead>
+                  <tr>
+                    <th className="col-check">✓</th>
+                    <th className="col-personal-name">항목명</th>
+                    <th className="col-personal-qty">수량</th>
+                    <th className="col-personal-cat">카테고리</th>
+                    <th className="col-del"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPersonalItems.length === 0 && (
+                    <tr><td colSpan={5} className="emp"><div className="ei">👤</div><p>개인 항목이 없어요</p></td></tr>
+                  )}
+                  {filteredPersonalItems.map(it => (
+                    <tr key={it.id} className={it.is_done ? 'dn' : ''}>
+                      <td><input type="checkbox" checked={!!it.is_done} onChange={() => togglePersonalDone(it.id, it.is_done)} /></td>
+                      <td><input className="ni" value={it.name} title={it.name}
+                        onChange={e => updatePersonalItem(it.id, 'name', e.target.value)} /></td>
+                      <td><input className="nu" value={it.quantity || ''}
+                        onChange={e => updatePersonalItem(it.id, 'quantity', e.target.value)} placeholder="수량" /></td>
+                      <td>
+                        <select className="ns" value={it.category_id || ''}
+                          onChange={e => updatePersonalItem(it.id, 'category_id', e.target.value || '')}>
+                          <option value="">-</option>
+                          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                      </td>
+                      <td><button className="delbtn" onClick={() => deletePersonalItem(it.id)}>✕</button></td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -876,23 +994,25 @@ export default function TripPage() {
           <div className="modal-overlay" onClick={closeAddModal}>
             <div className="modal-box item-modal" onClick={e => e.stopPropagation()}>
               <div className="modal-handle" />
-              <div className="modal-title">항목 추가</div>
-              <div className="modal-seg">
-                <button className={newItemForm.item_type === 'prep' ? 'on' : ''}
-                  onClick={() => {
-                    setNewItemError('');
-                    setNewItemForm(f => ({ ...f, item_type: 'prep' }));
-                  }}>
-                  준비 항목
-                </button>
-                <button className={newItemForm.item_type === 'expense' ? 'on' : ''}
-                  onClick={() => {
-                    setNewItemError('');
-                    setNewItemForm(f => ({ ...f, item_type: 'expense' }));
-                  }}>
-                  정산 항목
-                </button>
-              </div>
+              <div className="modal-title">{newItemForm.item_type === 'personal' ? '개인 항목 추가' : '항목 추가'}</div>
+              {newItemForm.item_type !== 'personal' && (
+                <div className="modal-seg">
+                  <button className={newItemForm.item_type === 'prep' ? 'on' : ''}
+                    onClick={() => {
+                      setNewItemError('');
+                      setNewItemForm(f => ({ ...f, item_type: 'prep' }));
+                    }}>
+                    준비 항목
+                  </button>
+                  <button className={newItemForm.item_type === 'expense' ? 'on' : ''}
+                    onClick={() => {
+                      setNewItemError('');
+                      setNewItemForm(f => ({ ...f, item_type: 'expense' }));
+                    }}>
+                    정산 항목
+                  </button>
+                </div>
+              )}
               <div className="modal-field">
                 <label className="modal-label">항목명 *</label>
                 <input className="modal-input" autoFocus value={newItemForm.name}
@@ -918,21 +1038,25 @@ export default function TripPage() {
                       placeholder="0" />
                   </div>
                 )}
-                <div className="modal-field">
-                  <label className="modal-label">담당자</label>
-                  <select className="modal-input" value={newItemForm.person_id}
-                    onChange={e => setNewItemForm(f => ({ ...f, person_id: e.target.value }))}>
-                    <option value="">-</option>
-                    {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </div>
-                <div className="modal-field">
-                  <label className="modal-label">구매처</label>
-                  <select className="modal-input" value={newItemForm.purchase_type}
-                    onChange={e => setNewItemForm(f => ({ ...f, purchase_type: e.target.value }))}>
-                    {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
-                  </select>
-                </div>
+                {newItemForm.item_type !== 'personal' && (
+                  <>
+                    <div className="modal-field">
+                      <label className="modal-label">담당자</label>
+                      <select className="modal-input" value={newItemForm.person_id}
+                        onChange={e => setNewItemForm(f => ({ ...f, person_id: e.target.value }))}>
+                        <option value="">-</option>
+                        {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="modal-field">
+                      <label className="modal-label">구매처</label>
+                      <select className="modal-input" value={newItemForm.purchase_type}
+                        onChange={e => setNewItemForm(f => ({ ...f, purchase_type: e.target.value }))}>
+                        {PURCHASE_TYPES.map(t => <option key={t} value={t}>{PURCHASE_LABELS[t]}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
                 <div className="modal-field modal-wide">
                   <label className="modal-label">카테고리</label>
                   <select className="modal-input" value={newItemForm.category_id}
