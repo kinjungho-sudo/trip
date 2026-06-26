@@ -89,7 +89,6 @@ export default function TripPage() {
       }
       setLoading(false);
     }).catch(() => setLoading(false)); // 네트워크 오류 시 무한 로딩 방지
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // people/categories 변경 시만 재조회 — items는 realtime 이벤트로 개별 처리
@@ -390,6 +389,9 @@ export default function TripPage() {
 
   async function deleteItem(itemId) {
     if (!canEdit) return;
+    const item = items.find(it => it.id === itemId);
+    const ok = window.confirm(`${item?.name || '이 항목'}을 삭제할까요?`);
+    if (!ok) return;
     setItems(prev => prev.filter(it => it.id !== itemId));
     await supabase.from('items').delete().eq('id', itemId);
   }
@@ -402,6 +404,15 @@ export default function TripPage() {
   }
 
   async function deletePerson(pid) {
+    if (!canEdit) return;
+    const person = people.find(p => p.id === pid);
+    const assignedCount = items.filter(it => it.person_id === pid).length;
+    const ok = window.confirm(
+      assignedCount
+        ? `${person?.name || '이 담당자'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 담당자가 비워집니다.`
+        : `${person?.name || '이 담당자'}를 삭제할까요?`
+    );
+    if (!ok) return;
     await supabase.from('people').delete().eq('id', pid);
     setPeople(prev => prev.filter(p => p.id !== pid));
     setItems(prev => prev.map(it => it.person_id === pid ? { ...it, person_id: null } : it));
@@ -416,6 +427,15 @@ export default function TripPage() {
   }
 
   async function deleteCategory(cid) {
+    if (!canEdit) return;
+    const category = categories.find(c => c.id === cid);
+    const assignedCount = items.filter(it => it.category_id === cid).length;
+    const ok = window.confirm(
+      assignedCount
+        ? `${category?.name || '이 카테고리'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 카테고리가 비워집니다.`
+        : `${category?.name || '이 카테고리'}를 삭제할까요?`
+    );
+    if (!ok) return;
     await supabase.from('categories').delete().eq('id', cid);
     setCategories(prev => prev.filter(c => c.id !== cid));
     setItems(prev => prev.map(it => it.category_id === cid ? { ...it, category_id: null } : it));
@@ -677,11 +697,12 @@ export default function TripPage() {
                     <th className="col-settle-qty">수량</th>
                     <th className="col-settle-person">담당자</th>
                     <th className="col-settle-amount">금액</th>
+                    {canEdit && <th className="col-del"></th>}
                   </tr>
                 </thead>
                 <tbody>
                   {sortedSettlementItems.length === 0 && (
-                    <tr><td colSpan={4} className="emp"><div className="ei">💰</div><p>정산할 항목이 없어요</p></td></tr>
+                    <tr><td colSpan={canEdit ? 5 : 4} className="emp"><div className="ei">💰</div><p>정산할 항목이 없어요</p></td></tr>
                   )}
                   {sortedSettlementItems.map(it => {
                     const person = personById(it.person_id);
@@ -702,6 +723,7 @@ export default function TripPage() {
                         <td><input className="nu money-input" type="text" inputMode="numeric"
                           value={it.unit_price ?? ''} disabled={!canEdit}
                           onChange={e => updateAmount(it.id, e.target.value)} placeholder="0" /></td>
+                        {canEdit && <td><button className="delbtn" onClick={() => deleteItem(it.id)}>✕</button></td>}
                       </tr>
                     );
                   })}
