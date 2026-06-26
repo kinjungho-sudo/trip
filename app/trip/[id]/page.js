@@ -22,6 +22,7 @@ export default function TripPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [canEdit, setCanEdit] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [copied, setCopied] = useState('');
   const [loading, setLoading] = useState(true);
   const [showSummary, setShowSummary] = useState(false);
@@ -33,6 +34,7 @@ export default function TripPage() {
   const [receiptScanMessage, setReceiptScanMessage] = useState('');
   const [receiptScanError, setReceiptScanError] = useState('');
   const [receiptBatches, setReceiptBatches] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
   const [newItemError, setNewItemError] = useState('');
   const [newItemForm, setNewItemForm] = useState({
     item_type: 'prep',
@@ -134,6 +136,16 @@ export default function TripPage() {
       setReceiptBatches(saved ? JSON.parse(saved) : []);
     } catch {
       setReceiptBatches([]);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (!id || typeof window === 'undefined') return;
+    const saved = localStorage.getItem(`activity_logs_${id}`);
+    try {
+      setActivityLogs(saved ? JSON.parse(saved) : []);
+    } catch {
+      setActivityLogs([]);
     }
   }, [id]);
 
@@ -249,6 +261,43 @@ export default function TripPage() {
     setNewItemForm(f => ({ ...f, unit_price: digits }));
   }
 
+  function addActivityLog(action, label, detail = '') {
+    const entry = {
+      id: crypto.randomUUID(),
+      action,
+      label,
+      detail,
+      createdAt: new Date().toISOString(),
+    };
+    setActivityLogs(prev => {
+      const next = [entry, ...prev].slice(0, 200);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`activity_logs_${id}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  }
+
+  function fieldLabel(field) {
+    return {
+      name: '항목명',
+      quantity: '수량',
+      person_id: '담당자',
+      purchase_type: '구매처',
+      category_id: '카테고리',
+      unit_price: '금액',
+    }[field] || field;
+  }
+
+  function valueLabel(field, value) {
+    if (value === null || value === undefined || value === '') return '-';
+    if (field === 'person_id') return personById(value)?.name || '-';
+    if (field === 'category_id') return catById(value)?.name || '-';
+    if (field === 'purchase_type') return PURCHASE_LABELS[value] || value;
+    if (field === 'unit_price') return `${money.format(amountOf(value))}원`;
+    return String(value);
+  }
+
   function requestDeleteConfirm({ title, message, onConfirm }) {
     setDeleteConfirm({ title, message, onConfirm });
   }
@@ -278,7 +327,7 @@ export default function TripPage() {
       setNewItemError('중복되는 항목입니다.');
       return;
     }
-    const { data } = await supabase.from('items').insert({
+      const { data } = await supabase.from('items').insert({
       project_id: id,
       name: itemName,
       quantity: newItemForm.quantity.trim() || null,
@@ -289,7 +338,10 @@ export default function TripPage() {
       is_done: isExpense ? null : false,
       sort_order: isExpense ? expenseItems.length : prepItems.length,
     }).select().single();
-    if (data) setItems(prev => [...prev, data]);
+    if (data) {
+      setItems(prev => [...prev, data]);
+      addActivityLog('추가', data.name, isExpense ? '정산 항목을 추가했습니다.' : '준비 항목을 추가했습니다.');
+    }
     closeAddModal();
   }
 
@@ -347,6 +399,7 @@ export default function TripPage() {
           createdAt: new Date().toISOString(),
         };
         saveReceiptBatches([batch, ...receiptBatches]);
+        addActivityLog('추가', file.name || '영수증', `영수증에서 ${data.length}개 항목을 추가했습니다.`);
       }
       setReceiptScanMessage(`${data?.length || 0}개 항목을 추가했어요.`);
       setTimeout(() => setReceiptScanMessage(''), 3000);
@@ -359,6 +412,7 @@ export default function TripPage() {
 
   async function deleteReceiptBatch(batch) {
     if (!canEdit || !batch?.itemIds?.length) return;
+    const batchItems = items.filter(it => batch.itemIds.includes(it.id));
     requestDeleteConfirm({
       title: '영수증 항목 삭제',
       message: `${batch.fileName} 영수증에서 추가된 ${batch.count}개 항목을 삭제할까요?`,
@@ -370,6 +424,7 @@ export default function TripPage() {
         }
         setItems(prev => prev.filter(it => !batch.itemIds.includes(it.id)));
         saveReceiptBatches(receiptBatches.filter(row => row.id !== batch.id));
+        addActivityLog('삭제', batch.fileName, `${batchItems.length || batch.count}개 영수증 항목을 삭제했습니다.`);
         setReceiptScanMessage(`${batch.fileName} 영수증 항목을 삭제했어요.`);
         setTimeout(() => setReceiptScanMessage(''), 3000);
       },
@@ -381,13 +436,20 @@ export default function TripPage() {
   }
 
   function debounceUpdate(itemId, field, value) {
+    const item = items.find(it => it.id === itemId);
+    const oldValue = item?.[field] ?? null;
     updateItemLocal(itemId, field, value);
     pendingIds.current.add(itemId);
     const key = `${itemId}_${field}`;
     clearTimeout(debounceRefs.current[key]);
     debounceRefs.current[key] = setTimeout(() => {
       supabase.from('items').update({ [field]: value }).eq('id', itemId)
-        .then(() => { setTimeout(() => pendingIds.current.delete(itemId), 1000); });
+        .then(({ error }) => {
+          if (!error && oldValue !== value) {
+            addActivityLog('편집', item?.name || '항목', `${fieldLabel(field)}: ${valueLabel(field, oldValue)} → ${valueLabel(field, value)}`);
+          }
+          setTimeout(() => pendingIds.current.delete(itemId), 1000);
+        });
     }, 500);
   }
 
@@ -398,8 +460,10 @@ export default function TripPage() {
 
   async function toggleDone(itemId, current) {
     if (!canEdit) return;
+    const item = items.find(it => it.id === itemId);
     updateItemLocal(itemId, 'is_done', !current);
-    await supabase.from('items').update({ is_done: !current }).eq('id', itemId);
+    const { error } = await supabase.from('items').update({ is_done: !current }).eq('id', itemId);
+    if (!error) addActivityLog('편집', item?.name || '항목', !current ? '완료로 표시했습니다.' : '미완료로 되돌렸습니다.');
   }
 
   async function deleteItem(itemId) {
@@ -410,7 +474,8 @@ export default function TripPage() {
       message: `${item?.name || '이 항목'}을 삭제할까요?`,
       onConfirm: async () => {
         setItems(prev => prev.filter(it => it.id !== itemId));
-        await supabase.from('items').delete().eq('id', itemId);
+        const { error } = await supabase.from('items').delete().eq('id', itemId);
+        if (!error) addActivityLog('삭제', item?.name || '항목', '항목을 삭제했습니다.');
       },
     });
   }
@@ -419,7 +484,10 @@ export default function TripPage() {
     if (!name.trim()) return;
     const color = PERSON_COLORS[people.length % PERSON_COLORS.length];
     const { data } = await supabase.from('people').insert({ project_id: id, name: name.trim(), color }).select().single();
-    if (data) setPeople(prev => [...prev, data]);
+    if (data) {
+      setPeople(prev => [...prev, data]);
+      addActivityLog('추가', data.name, '담당자를 추가했습니다.');
+    }
   }
 
   async function deletePerson(pid) {
@@ -432,9 +500,11 @@ export default function TripPage() {
         ? `${person?.name || '이 담당자'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 담당자가 비워집니다.`
         : `${person?.name || '이 담당자'}를 삭제할까요?`,
       onConfirm: async () => {
-        await supabase.from('people').delete().eq('id', pid);
+        const { error } = await supabase.from('people').delete().eq('id', pid);
+        if (error) return;
         setPeople(prev => prev.filter(p => p.id !== pid));
         setItems(prev => prev.map(it => it.person_id === pid ? { ...it, person_id: null } : it));
+        addActivityLog('삭제', person?.name || '담당자', assignedCount ? `담당자를 삭제하고 ${assignedCount}개 항목 연결을 해제했습니다.` : '담당자를 삭제했습니다.');
       },
     });
   }
@@ -444,7 +514,10 @@ export default function TripPage() {
     const { data } = await supabase.from('categories').insert({
       project_id: id, name: name.trim(), sort_order: categories.length
     }).select().single();
-    if (data) setCategories(prev => [...prev, data]);
+    if (data) {
+      setCategories(prev => [...prev, data]);
+      addActivityLog('추가', data.name, '카테고리를 추가했습니다.');
+    }
   }
 
   async function deleteCategory(cid) {
@@ -457,9 +530,11 @@ export default function TripPage() {
         ? `${category?.name || '이 카테고리'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 카테고리가 비워집니다.`
         : `${category?.name || '이 카테고리'}를 삭제할까요?`,
       onConfirm: async () => {
-        await supabase.from('categories').delete().eq('id', cid);
+        const { error } = await supabase.from('categories').delete().eq('id', cid);
+        if (error) return;
         setCategories(prev => prev.filter(c => c.id !== cid));
         setItems(prev => prev.map(it => it.category_id === cid ? { ...it, category_id: null } : it));
+        addActivityLog('삭제', category?.name || '카테고리', assignedCount ? `카테고리를 삭제하고 ${assignedCount}개 항목 연결을 해제했습니다.` : '카테고리를 삭제했습니다.');
       },
     });
   }
@@ -510,6 +585,7 @@ export default function TripPage() {
         <div className="hdr-inner">
           <div className="hdr-top">
             <h1>🗺️ TripMate</h1>
+            <button className="share-btn" onClick={() => setShowHistory(true)}>🕘 이력</button>
             <button className="share-btn" onClick={() => setShowShare(true)}>🔗 공유</button>
           </div>
           <div className="hdr-prog">
@@ -966,6 +1042,49 @@ export default function TripPage() {
               <button className="modal-cancel" onClick={() => setDeleteConfirm(null)}>취소</button>
               <button className="modal-confirm danger" onClick={confirmDelete}>삭제</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showHistory && (
+        <div className="modal-overlay" onClick={() => setShowHistory(false)}>
+          <div className="modal-box history-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-handle" />
+            <div className="history-head">
+              <div>
+                <div className="modal-title">이력</div>
+                <p>추가, 편집, 삭제 기록을 확인할 수 있어요.</p>
+              </div>
+              {activityLogs.length > 0 && (
+                <button
+                  className="history-clear"
+                  onClick={() => {
+                    setActivityLogs([]);
+                    localStorage.removeItem(`activity_logs_${id}`);
+                  }}
+                >
+                  비우기
+                </button>
+              )}
+            </div>
+            <div className="history-list">
+              {activityLogs.length === 0 && (
+                <div className="history-empty">아직 기록이 없습니다.</div>
+              )}
+              {activityLogs.map(log => (
+                <div key={log.id} className="history-row">
+                  <div className={`history-badge ${log.action === '삭제' ? 'danger' : log.action === '편집' ? 'edit' : ''}`}>
+                    {log.action}
+                  </div>
+                  <div className="history-info">
+                    <strong>{log.label}</strong>
+                    {log.detail && <span>{log.detail}</span>}
+                    <time>{new Date(log.createdAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}</time>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button className="modal-cancel history-close" onClick={() => setShowHistory(false)}>닫기</button>
           </div>
         </div>
       )}
