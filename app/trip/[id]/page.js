@@ -28,6 +28,7 @@ export default function TripPage() {
   const [settlementGroup, setSettlementGroup] = useState('person');
   const [showSettlementChart, setShowSettlementChart] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [isScanningReceipt, setIsScanningReceipt] = useState(false);
   const [receiptScanMessage, setReceiptScanMessage] = useState('');
   const [receiptScanError, setReceiptScanError] = useState('');
@@ -248,6 +249,16 @@ export default function TripPage() {
     setNewItemForm(f => ({ ...f, unit_price: digits }));
   }
 
+  function requestDeleteConfirm({ title, message, onConfirm }) {
+    setDeleteConfirm({ title, message, onConfirm });
+  }
+
+  async function confirmDelete() {
+    const action = deleteConfirm?.onConfirm;
+    setDeleteConfirm(null);
+    if (action) await action();
+  }
+
   function saveReceiptBatches(next) {
     setReceiptBatches(next);
     if (typeof window !== 'undefined') {
@@ -348,17 +359,21 @@ export default function TripPage() {
 
   async function deleteReceiptBatch(batch) {
     if (!canEdit || !batch?.itemIds?.length) return;
-    const ok = window.confirm(`${batch.fileName} 영수증에서 추가된 ${batch.count}개 항목을 삭제할까요?`);
-    if (!ok) return;
-    const { error } = await supabase.from('items').delete().in('id', batch.itemIds);
-    if (error) {
-      setReceiptScanError(error.message || '영수증 항목 삭제에 실패했습니다.');
-      return;
-    }
-    setItems(prev => prev.filter(it => !batch.itemIds.includes(it.id)));
-    saveReceiptBatches(receiptBatches.filter(row => row.id !== batch.id));
-    setReceiptScanMessage(`${batch.fileName} 영수증 항목을 삭제했어요.`);
-    setTimeout(() => setReceiptScanMessage(''), 3000);
+    requestDeleteConfirm({
+      title: '영수증 항목 삭제',
+      message: `${batch.fileName} 영수증에서 추가된 ${batch.count}개 항목을 삭제할까요?`,
+      onConfirm: async () => {
+        const { error } = await supabase.from('items').delete().in('id', batch.itemIds);
+        if (error) {
+          setReceiptScanError(error.message || '영수증 항목 삭제에 실패했습니다.');
+          return;
+        }
+        setItems(prev => prev.filter(it => !batch.itemIds.includes(it.id)));
+        saveReceiptBatches(receiptBatches.filter(row => row.id !== batch.id));
+        setReceiptScanMessage(`${batch.fileName} 영수증 항목을 삭제했어요.`);
+        setTimeout(() => setReceiptScanMessage(''), 3000);
+      },
+    });
   }
 
   function updateItemLocal(itemId, field, value) {
@@ -390,10 +405,14 @@ export default function TripPage() {
   async function deleteItem(itemId) {
     if (!canEdit) return;
     const item = items.find(it => it.id === itemId);
-    const ok = window.confirm(`${item?.name || '이 항목'}을 삭제할까요?`);
-    if (!ok) return;
-    setItems(prev => prev.filter(it => it.id !== itemId));
-    await supabase.from('items').delete().eq('id', itemId);
+    requestDeleteConfirm({
+      title: '항목 삭제',
+      message: `${item?.name || '이 항목'}을 삭제할까요?`,
+      onConfirm: async () => {
+        setItems(prev => prev.filter(it => it.id !== itemId));
+        await supabase.from('items').delete().eq('id', itemId);
+      },
+    });
   }
 
   async function addPerson(name) {
@@ -407,15 +426,17 @@ export default function TripPage() {
     if (!canEdit) return;
     const person = people.find(p => p.id === pid);
     const assignedCount = items.filter(it => it.person_id === pid).length;
-    const ok = window.confirm(
-      assignedCount
+    requestDeleteConfirm({
+      title: '담당자 삭제',
+      message: assignedCount
         ? `${person?.name || '이 담당자'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 담당자가 비워집니다.`
-        : `${person?.name || '이 담당자'}를 삭제할까요?`
-    );
-    if (!ok) return;
-    await supabase.from('people').delete().eq('id', pid);
-    setPeople(prev => prev.filter(p => p.id !== pid));
-    setItems(prev => prev.map(it => it.person_id === pid ? { ...it, person_id: null } : it));
+        : `${person?.name || '이 담당자'}를 삭제할까요?`,
+      onConfirm: async () => {
+        await supabase.from('people').delete().eq('id', pid);
+        setPeople(prev => prev.filter(p => p.id !== pid));
+        setItems(prev => prev.map(it => it.person_id === pid ? { ...it, person_id: null } : it));
+      },
+    });
   }
 
   async function addCategory(name) {
@@ -430,15 +451,17 @@ export default function TripPage() {
     if (!canEdit) return;
     const category = categories.find(c => c.id === cid);
     const assignedCount = items.filter(it => it.category_id === cid).length;
-    const ok = window.confirm(
-      assignedCount
+    requestDeleteConfirm({
+      title: '카테고리 삭제',
+      message: assignedCount
         ? `${category?.name || '이 카테고리'}를 삭제할까요?\n연결된 ${assignedCount}개 항목의 카테고리가 비워집니다.`
-        : `${category?.name || '이 카테고리'}를 삭제할까요?`
-    );
-    if (!ok) return;
-    await supabase.from('categories').delete().eq('id', cid);
-    setCategories(prev => prev.filter(c => c.id !== cid));
-    setItems(prev => prev.map(it => it.category_id === cid ? { ...it, category_id: null } : it));
+        : `${category?.name || '이 카테고리'}를 삭제할까요?`,
+      onConfirm: async () => {
+        await supabase.from('categories').delete().eq('id', cid);
+        setCategories(prev => prev.filter(c => c.id !== cid));
+        setItems(prev => prev.map(it => it.category_id === cid ? { ...it, category_id: null } : it));
+      },
+    });
   }
 
   const viewUrl = typeof window !== 'undefined' ? `${window.location.origin}/trip/${id}` : '';
@@ -542,7 +565,7 @@ export default function TripPage() {
                 <button className="secondary-action" onClick={openReceiptPicker} disabled={isScanningReceipt}>
                   {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
                 </button>
-                <button className="primary-action" onClick={() => addItem('prep')}>+ 준비 항목 추가</button>
+                <button className="primary-action" onClick={() => addItem('prep')}>준비 항목 추가</button>
               </div>
             )}
             {(receiptScanMessage || receiptScanError) && (
@@ -637,7 +660,7 @@ export default function TripPage() {
                     <button className="settle-add settle-upload" onClick={openReceiptPicker} disabled={isScanningReceipt}>
                       {isScanningReceipt ? '스캔 중...' : '영수증 업로드'}
                     </button>
-                    <button className="settle-add" onClick={() => addItem('expense')}>+ 정산 항목 추가</button>
+                    <button className="settle-add" onClick={() => addItem('expense')}>정산 항목 추가</button>
                   </>
                 )}
                 <button className="settle-confirm" onClick={() => setShowSettlementChart(true)}>
@@ -925,11 +948,6 @@ export default function TripPage() {
         ))}
       </nav>
 
-      {/* ── FAB (모바일, 목록 탭) ── */}
-      {(tab === 'list' || tab === 'settlement') && canEdit && (
-        <button className="fab" onClick={() => addItem()} aria-label="항목 추가">+</button>
-      )}
-
       <input
         ref={receiptInputRef}
         type="file"
@@ -937,6 +955,20 @@ export default function TripPage() {
         onChange={scanReceipt}
         style={{ display: 'none' }}
       />
+
+      {deleteConfirm && (
+        <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal-box confirm-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-handle" />
+            <div className="modal-title">{deleteConfirm.title}</div>
+            <p className="confirm-message">{deleteConfirm.message}</p>
+            <div className="modal-actions">
+              <button className="modal-cancel" onClick={() => setDeleteConfirm(null)}>취소</button>
+              <button className="modal-confirm danger" onClick={confirmDelete}>삭제</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── 공유 모달 ── */}
       {showShare && (

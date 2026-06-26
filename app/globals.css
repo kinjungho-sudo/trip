@@ -86,7 +86,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:poin
 }
 .modal-confirm:hover{background:var(--blue-d)}
 .modal-confirm:disabled{background:var(--t3);box-shadow:none;cursor:not-allowed}
+.modal-confirm.danger{background:var(--red);box-shadow:0 4px 16px rgba(229,62,62,.28)}
+.modal-confirm.danger:hover{background:#c53030}
 .item-modal{max-height:88vh;overflow:auto}
+.confirm-modal{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.confirm-message{font-size:14px;line-height:1.6;color:var(--t2);white-space:pre-line;margin:0}
 .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .modal-wide{grid-column:1/-1}
 .modal-seg{display:flex;background:var(--bg);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:18px}
@@ -298,17 +302,6 @@ td{padding:3px 4px;vertical-align:middle}
 .settle-report-item span{color:var(--t1);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .settle-report-item b{color:var(--blue-d);white-space:nowrap}
 
-/* ─────────────── FAB ─────────────── */
-.fab{
-  position:fixed;right:18px;top:50%;transform:translateY(-50%);
-  width:56px;height:56px;background:var(--blue);color:#fff;
-  border:none;border-radius:50%;font-size:28px;cursor:pointer;
-  box-shadow:0 4px 22px rgba(79,110,247,.5);
-  display:flex;align-items:center;justify-content:center;
-  transition:transform .14s,box-shadow .14s;z-index:50;
-}
-.fab:active{transform:translateY(-50%) scale(.9)}
-
 /* ─────────────── ACCORDION ─────────────── */
 .sec{margin:0 14px 14px}
 .ac-card{background:var(--white);border-radius:var(--r);margin-bottom:8px;box-shadow:var(--sh);overflow:hidden;border:1px solid var(--bd)}
@@ -411,7 +404,6 @@ td{padding:3px 4px;vertical-align:middle}
   .tabs{display:flex;position:sticky;top:var(--hdr-h,106px);z-index:90;background:var(--white)}
   thead{top:calc(var(--hdr-h,106px) + var(--tabs-h,49px))}
   .bottom-nav{display:none}
-  .fab{display:none}
   .add-item-btn{display:inline-flex}
   .panel-wrap{padding-bottom:20px}
   .pgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
